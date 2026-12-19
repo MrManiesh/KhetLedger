@@ -12,6 +12,7 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -63,7 +64,10 @@ public class MainActivity extends Activity {
     private LinearLayout dashEmptyState, dashTasksContainer;
 
     // Tasks views
+    private TextView tabActiveTasks, tabCompletedTasks;
+    private TextView tvTasksEmptyTitle, tvTasksEmptyDesc;
     private LinearLayout tasksEmptyState, tasksListContainer;
+    private boolean showCompletedTasks = false;
 
     // Filter state
     private final List<Task> filterTaskList = new ArrayList<>();
@@ -119,6 +123,10 @@ public class MainActivity extends Activity {
         dashEmptyState = findViewById(R.id.dashEmptyState);
         dashTasksContainer = findViewById(R.id.dashTasksContainer);
 
+        tabActiveTasks = findViewById(R.id.tabActiveTasks);
+        tabCompletedTasks = findViewById(R.id.tabCompletedTasks);
+        tvTasksEmptyTitle = findViewById(R.id.tvTasksEmptyTitle);
+        tvTasksEmptyDesc = findViewById(R.id.tvTasksEmptyDesc);
         tasksEmptyState = findViewById(R.id.tasksEmptyState);
         tasksListContainer = findViewById(R.id.tasksListContainer);
     }
@@ -217,6 +225,14 @@ public class MainActivity extends Activity {
     }
 
     private void setupTasksActions() {
+        tabActiveTasks.setOnClickListener(v -> {
+            showCompletedTasks = false;
+            renderTasksList();
+        });
+        tabCompletedTasks.setOnClickListener(v -> {
+            showCompletedTasks = true;
+            renderTasksList();
+        });
         findViewById(R.id.fabNewTask).setOnClickListener(v -> showTaskDialog(null));
     }
 
@@ -295,7 +311,7 @@ public class MainActivity extends Activity {
         int selectionIndex = 0;
         for (int i = 0; i < filterTaskList.size(); i++) {
             Task t = filterTaskList.get(i);
-            names.add(t.name);
+            names.add(t.isArchived ? t.name + " (Completed)" : t.name);
             if (t.id == selectedTaskFilterId) {
                 selectionIndex = i + 1;
             }
@@ -359,6 +375,9 @@ public class MainActivity extends Activity {
             if (!ts.task.seasonNote.isEmpty()) {
                 title += " · " + ts.task.seasonNote;
             }
+            if (ts.task.isArchived) {
+                title += " (Completed)";
+            }
             tvName.setText(title);
             tvSub.setText(ts.workersWorked + "/" + ts.totalWorkers + " workers worked · "
                     + FormatUtils.formatDays(ts.totalEffectiveDays) + " days");
@@ -371,30 +390,51 @@ public class MainActivity extends Activity {
     }
 
     private void renderTasksList() {
-        List<Task> tasks = db.getAllTasks();
+        List<Task> activeTasks = db.getTasksByArchived(false);
+        List<Task> completedTasks = db.getTasksByArchived(true);
+
+        tabActiveTasks.setText("Active (" + activeTasks.size() + ")");
+        tabCompletedTasks.setText("Completed (" + completedTasks.size() + ")");
+
+        UiHelper.styleTogglePill(tabActiveTasks, !showCompletedTasks,
+                getColor(R.color.emerald_soft), getColor(R.color.emerald_dark), getColor(R.color.emerald_primary),
+                getColor(R.color.bg_card), getColor(R.color.text_secondary), getColor(R.color.border_subtle));
+        UiHelper.styleTogglePill(tabCompletedTasks, showCompletedTasks,
+                getColor(R.color.emerald_soft), getColor(R.color.emerald_dark), getColor(R.color.emerald_primary),
+                getColor(R.color.bg_card), getColor(R.color.text_secondary), getColor(R.color.border_subtle));
+
+        List<Task> visible = showCompletedTasks ? completedTasks : activeTasks;
         tasksListContainer.removeAllViews();
 
-        if (tasks.isEmpty()) {
+        if (visible.isEmpty()) {
             tasksEmptyState.setVisibility(View.VISIBLE);
+            if (showCompletedTasks) {
+                tvTasksEmptyTitle.setText("No Completed Tasks");
+                tvTasksEmptyDesc.setText("Finished tasks marked as Completed will appear here while keeping all totals in the Dashboard.");
+            } else {
+                tvTasksEmptyTitle.setText(R.string.no_tasks_title);
+                tvTasksEmptyDesc.setText(R.string.no_tasks_desc);
+            }
             return;
         }
         tasksEmptyState.setVisibility(View.GONE);
 
         LayoutInflater inflater = LayoutInflater.from(this);
-        for (Task t : tasks) {
+        for (final Task t : visible) {
             TaskSummary ts = db.getTaskSummary(t, null, null);
             View card = inflater.inflate(R.layout.item_task_card, tasksListContainer, false);
 
             TextView tvName = card.findViewById(R.id.tvTaskName);
+            TextView tvCompletedBadge = card.findViewById(R.id.tvTaskCompletedBadge);
             TextView tvSeason = card.findViewById(R.id.tvTaskSeason);
             TextView tvMeta = card.findViewById(R.id.tvTaskMeta);
             TextView tvExp = card.findViewById(R.id.tvTaskExpense);
             TextView tvPaid = card.findViewById(R.id.tvTaskPaid);
             TextView tvDue = card.findViewById(R.id.tvTaskDue);
-            View btnEdit = card.findViewById(R.id.btnEditTask);
-            View btnDelete = card.findViewById(R.id.btnDeleteTask);
+            View btnMenu = card.findViewById(R.id.btnTaskMenu);
 
             tvName.setText(t.name);
+            tvCompletedBadge.setVisibility(t.isArchived ? View.VISIBLE : View.GONE);
             if (t.seasonNote.isEmpty()) {
                 tvSeason.setVisibility(View.GONE);
             } else {
@@ -409,11 +449,31 @@ public class MainActivity extends Activity {
             tvDue.setText(FormatUtils.formatRupees(ts.getBalanceDue()));
 
             card.setOnClickListener(v -> openTaskDetail(t.id));
-            btnEdit.setOnClickListener(v -> showTaskDialog(t));
-            btnDelete.setOnClickListener(v -> confirmDeleteTask(t));
+            btnMenu.setOnClickListener(v -> showTaskMenu(v, t));
 
             tasksListContainer.addView(card);
         }
+    }
+
+    private void showTaskMenu(View anchor, final Task task) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenu().add(0, 1, 0, "Edit Task");
+        popup.getMenu().add(0, 2, 1, task.isArchived ? "Move to Active" : "Mark Completed");
+        popup.getMenu().add(0, 3, 2, "Delete Task");
+        popup.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == 1) {
+                showTaskDialog(task);
+            } else if (id == 2) {
+                db.setTaskArchived(task.id, !task.isArchived);
+                Toast.makeText(this, task.isArchived ? "Moved back to Active tasks." : "Marked as Completed.", Toast.LENGTH_SHORT).show();
+                refreshAll();
+            } else if (id == 3) {
+                confirmDeleteTask(task);
+            }
+            return true;
+        });
+        popup.show();
     }
 
     private void openTaskDetail(long taskId) {

@@ -64,13 +64,13 @@
             android:src="@drawable/ic_export" />
 
         <ImageView
-            android:id="@+id/btnEditTaskDetail"
+            android:id="@+id/btnTaskDetailMenu"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Edit Task"
+            android:contentDescription="Task Options"
             android:padding="9dp"
-            android:src="@drawable/ic_edit" />
+            android:src="@drawable/ic_more_vert" />
     </LinearLayout>
 
     <View
@@ -215,6 +215,72 @@
             android:textSize="13sp" />
     </LinearLayout>
 
+    <!-- Search & Sort Bar -->
+    <LinearLayout
+        android:id="@+id/searchSortBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="10dp"
+        android:paddingRight="10dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginRight="8dp"
+            android:layout_weight="1.3"
+            android:background="@drawable/bg_input"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="8dp"
+            android:paddingRight="6dp">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/ic_search" />
+
+            <EditText
+                android:id="@+id/etWorkerSearch"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="Search worker..."
+                android:imeOptions="actionSearch"
+                android:inputType="textPersonName"
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnClearSearch"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="×"
+                android:textColor="@color/text_muted"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <Spinner
+            android:id="@+id/spWorkerSort"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_input"
+            android:paddingLeft="6dp"
+            android:paddingRight="6dp" />
+    </LinearLayout>
+
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
@@ -356,6 +422,7 @@
                         android:visibility="gone">
 
                         <TextView
+                            android:id="@+id/tvAttEmptyTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/no_workers_title"
@@ -364,6 +431,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tvAttEmptyDesc"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
@@ -371,6 +439,22 @@
                             android:text="@string/no_workers_desc"
                             android:textColor="@color/text_muted"
                             android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/btnAttEmptyCopy"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_btn_soft"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingLeft="14dp"
+                            android:paddingRight="14dp"
+                            android:text="Copy Workers from Another Task"
+                            android:textColor="@color/emerald_dark"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -397,6 +481,56 @@
                 android:orientation="vertical"
                 android:padding="14dp">
 
+                <!-- Quick Task Actions: Copy from Task | Bulk Settle Due -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/btnCopyWorkers"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_marginRight="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_card"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_copy" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="Copy from Task"
+                            android:textColor="@color/emerald_dark"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/btnBulkSettle"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_marginLeft="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_btn_soft"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="Settle Due (Bulk)"
+                        android:textColor="@color/emerald_dark"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
                 <LinearLayout
                     android:id="@+id/ledgerEmptyState"
                     android:layout_width="match_parent"
@@ -408,6 +542,7 @@
                     android:visibility="gone">
 
                     <TextView
+                        android:id="@+id/tvLedgerEmptyTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/no_workers_title"
@@ -416,6 +551,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvLedgerEmptyDesc"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
@@ -433,7 +569,7 @@
             </LinearLayout>
         </ScrollView>
 
-        <!-- Floating Add Worker Button (visible on both tabs) -->
+        <!-- Floating Add Worker Button -->
         <LinearLayout
             android:id="@+id/fabAddWorker"
             android:layout_width="wrap_content"

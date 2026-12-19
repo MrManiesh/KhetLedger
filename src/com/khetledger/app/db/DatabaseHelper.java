@@ -26,7 +26,7 @@ import java.util.Map;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "khetledger.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     private static DatabaseHelper instance;
 
@@ -53,6 +53,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + "name TEXT NOT NULL, "
                 + "season_note TEXT NOT NULL DEFAULT '', "
+                + "is_archived INTEGER NOT NULL DEFAULT 0, "
                 + "created_at INTEGER NOT NULL)");
 
         db.execSQL("CREATE TABLE workers ("
@@ -70,6 +71,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + "work_date TEXT NOT NULL, "
                 + "status INTEGER NOT NULL, "
                 + "wage_snapshot REAL NOT NULL, "
+                + "extra_amount REAL NOT NULL DEFAULT 0, "
+                + "extra_note TEXT NOT NULL DEFAULT '', "
                 + "UNIQUE(worker_id, work_date), "
                 + "FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE, "
                 + "FOREIGN KEY(worker_id) REFERENCES workers(id) ON DELETE CASCADE)");
@@ -94,7 +97,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Initial schema v1
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE tasks ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE attendance ADD COLUMN extra_amount REAL NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE attendance ADD COLUMN extra_note TEXT NOT NULL DEFAULT ''");
+        }
     }
 
     // ==================== TASKS ====================
@@ -104,6 +111,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         ContentValues cv = new ContentValues();
         cv.put("name", name.trim());
         cv.put("season_note", seasonNote == null ? "" : seasonNote.trim());
+        cv.put("is_archived", 0);
         cv.put("created_at", System.currentTimeMillis());
         return db.insert("tasks", null, cv);
     }
@@ -116,6 +124,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.update("tasks", cv, "id = ?", new String[]{String.valueOf(taskId)});
     }
 
+    public void setTaskArchived(long taskId, boolean archived) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("is_archived", archived ? 1 : 0);
+        db.update("tasks", cv, "id = ?", new String[]{String.valueOf(taskId)});
+    }
+
     public void deleteTask(long taskId) {
         SQLiteDatabase db = getWritableDatabase();
         db.delete("tasks", "id = ?", new String[]{String.valueOf(taskId)});
@@ -123,10 +138,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public Task getTaskById(long taskId) {
         SQLiteDatabase db = getReadableDatabase();
-        try (Cursor c = db.rawQuery("SELECT id, name, season_note, created_at FROM tasks WHERE id = ?",
+        try (Cursor c = db.rawQuery(
+                "SELECT id, name, season_note, is_archived, created_at FROM tasks WHERE id = ?",
                 new String[]{String.valueOf(taskId)})) {
             if (c.moveToFirst()) {
-                return new Task(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3));
+                return new Task(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3) == 1, c.getLong(4));
             }
         }
         return null;
@@ -135,9 +151,24 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public List<Task> getAllTasks() {
         List<Task> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
-        try (Cursor c = db.rawQuery("SELECT id, name, season_note, created_at FROM tasks ORDER BY created_at DESC, id DESC", null)) {
+        try (Cursor c = db.rawQuery(
+                "SELECT id, name, season_note, is_archived, created_at FROM tasks ORDER BY is_archived ASC, created_at DESC, id DESC",
+                null)) {
             while (c.moveToNext()) {
-                list.add(new Task(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3)));
+                list.add(new Task(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3) == 1, c.getLong(4)));
+            }
+        }
+        return list;
+    }
+
+    public List<Task> getTasksByArchived(boolean archived) {
+        List<Task> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT id, name, season_note, is_archived, created_at FROM tasks WHERE is_archived = ? ORDER BY created_at DESC, id DESC",
+                new String[]{archived ? "1" : "0"})) {
+            while (c.moveToNext()) {
+                list.add(new Task(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3) == 1, c.getLong(4)));
             }
         }
         return list;
@@ -153,6 +184,29 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         cv.put("daily_wage", dailyWage);
         cv.put("created_at", System.currentTimeMillis());
         return db.insert("workers", null, cv);
+    }
+
+    public int copyWorkersToTask(long targetTaskId, List<Worker> sourceWorkers) {
+        if (sourceWorkers == null || sourceWorkers.isEmpty()) return 0;
+        SQLiteDatabase db = getWritableDatabase();
+        int count = 0;
+        long now = System.currentTimeMillis();
+        db.beginTransaction();
+        try {
+            for (Worker src : sourceWorkers) {
+                ContentValues cv = new ContentValues();
+                cv.put("task_id", targetTaskId);
+                cv.put("name", src.name.trim());
+                cv.put("daily_wage", src.dailyWage);
+                cv.put("created_at", now);
+                db.insert("workers", null, cv);
+                count++;
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return count;
     }
 
     public void updateWorker(long workerId, String name, double dailyWage, boolean updatePastAttendance) {
@@ -219,12 +273,30 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public void setAttendance(long taskId, long workerId, String workDate, int status, double wageSnapshot) {
         SQLiteDatabase db = getWritableDatabase();
+        double existingExtra = 0.0;
+        String existingNote = "";
+        try (Cursor c = db.rawQuery(
+                "SELECT extra_amount, extra_note FROM attendance WHERE worker_id = ? AND work_date = ?",
+                new String[]{String.valueOf(workerId), workDate})) {
+            if (c.moveToFirst()) {
+                existingExtra = c.getDouble(0);
+                existingNote = c.getString(1);
+            }
+        }
+        setAttendance(taskId, workerId, workDate, status, wageSnapshot, existingExtra, existingNote);
+    }
+
+    public void setAttendance(long taskId, long workerId, String workDate, int status,
+                              double wageSnapshot, double extraAmount, String extraNote) {
+        SQLiteDatabase db = getWritableDatabase();
         ContentValues cv = new ContentValues();
         cv.put("task_id", taskId);
         cv.put("worker_id", workerId);
         cv.put("work_date", workDate);
         cv.put("status", status);
         cv.put("wage_snapshot", wageSnapshot);
+        cv.put("extra_amount", extraAmount);
+        cv.put("extra_note", extraNote == null ? "" : extraNote.trim());
         db.insertWithOnConflict("attendance", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
@@ -244,13 +316,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.beginTransaction();
         try {
             for (Worker w : workers) {
-                ContentValues cv = new ContentValues();
-                cv.put("task_id", taskId);
-                cv.put("worker_id", w.id);
-                cv.put("work_date", workDate);
-                cv.put("status", status);
-                cv.put("wage_snapshot", w.dailyWage);
-                db.insertWithOnConflict("attendance", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+                setAttendance(taskId, w.id, workDate, status, w.dailyWage);
             }
             db.setTransactionSuccessful();
         } finally {
@@ -267,11 +333,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         Map<Long, AttendanceRecord> map = new HashMap<>();
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.rawQuery(
-                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot FROM attendance WHERE task_id = ? AND work_date = ?",
+                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot, extra_amount, extra_note FROM attendance WHERE task_id = ? AND work_date = ?",
                 new String[]{String.valueOf(taskId), workDate})) {
             while (c.moveToNext()) {
                 AttendanceRecord rec = new AttendanceRecord(
-                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getInt(4), c.getDouble(5));
+                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3),
+                        c.getInt(4), c.getDouble(5), c.getDouble(6), c.getString(7));
                 map.put(rec.workerId, rec);
             }
         }
@@ -282,11 +349,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         List<AttendanceRecord> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.rawQuery(
-                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot FROM attendance WHERE worker_id = ? ORDER BY work_date DESC, id DESC",
+                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot, extra_amount, extra_note FROM attendance WHERE worker_id = ? ORDER BY work_date DESC, id DESC",
                 new String[]{String.valueOf(workerId)})) {
             while (c.moveToNext()) {
                 list.add(new AttendanceRecord(
-                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getInt(4), c.getDouble(5)));
+                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3),
+                        c.getInt(4), c.getDouble(5), c.getDouble(6), c.getString(7)));
             }
         }
         return list;
@@ -296,11 +364,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         List<AttendanceRecord> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.rawQuery(
-                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot FROM attendance WHERE task_id = ? ORDER BY work_date DESC, worker_id ASC",
+                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot, extra_amount, extra_note FROM attendance WHERE task_id = ? ORDER BY work_date DESC, worker_id ASC",
                 new String[]{String.valueOf(taskId)})) {
             while (c.moveToNext()) {
                 list.add(new AttendanceRecord(
-                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getInt(4), c.getDouble(5)));
+                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3),
+                        c.getInt(4), c.getDouble(5), c.getDouble(6), c.getString(7)));
             }
         }
         return list;
@@ -310,10 +379,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         List<AttendanceRecord> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.rawQuery(
-                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot FROM attendance ORDER BY id ASC", null)) {
+                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot, extra_amount, extra_note FROM attendance ORDER BY id ASC", null)) {
             while (c.moveToNext()) {
                 list.add(new AttendanceRecord(
-                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getInt(4), c.getDouble(5)));
+                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3),
+                        c.getInt(4), c.getDouble(5), c.getDouble(6), c.getString(7)));
             }
         }
         return list;
@@ -331,6 +401,34 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         cv.put("note", note == null ? "" : note.trim());
         cv.put("created_at", System.currentTimeMillis());
         return db.insert("payments", null, cv);
+    }
+
+    public double insertBulkPayments(long taskId, String payDate, List<WorkerSummary> workersToSettle, String note) {
+        if (workersToSettle == null || workersToSettle.isEmpty()) return 0.0;
+        SQLiteDatabase db = getWritableDatabase();
+        double totalPaid = 0.0;
+        long now = System.currentTimeMillis();
+        String cleanNote = note == null || note.trim().isEmpty() ? "Settlement" : note.trim();
+        db.beginTransaction();
+        try {
+            for (WorkerSummary ws : workersToSettle) {
+                double due = ws.getBalanceDue();
+                if (due <= 0.005) continue;
+                ContentValues cv = new ContentValues();
+                cv.put("task_id", taskId);
+                cv.put("worker_id", ws.worker.id);
+                cv.put("pay_date", payDate);
+                cv.put("amount", due);
+                cv.put("note", cleanNote);
+                cv.put("created_at", now);
+                db.insert("payments", null, cv);
+                totalPaid += due;
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return totalPaid;
     }
 
     public void deletePayment(long paymentId) {
@@ -383,7 +481,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         + "SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END), "
                         + "SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END), "
                         + "SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), "
-                        + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END), 0) "
+                        + "COALESCE(SUM(extra_amount), 0), "
+                        + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END + extra_amount), 0) "
                         + "FROM attendance WHERE task_id = ? GROUP BY worker_id",
                 new String[]{String.valueOf(taskId)})) {
             while (c.moveToNext()) {
@@ -392,7 +491,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     ws.fullDays = c.getInt(1);
                     ws.halfDays = c.getInt(2);
                     ws.absentDays = c.getInt(3);
-                    ws.totalEarned = c.getDouble(4);
+                    ws.totalExtra = c.getDouble(4);
+                    ws.totalEarned = c.getDouble(5);
                 }
             }
         }
@@ -422,14 +522,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         + "COALESCE(SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END), 0), "
                         + "COALESCE(SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END), 0), "
                         + "COALESCE(SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), 0), "
-                        + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END), 0) "
+                        + "COALESCE(SUM(extra_amount), 0), "
+                        + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END + extra_amount), 0) "
                         + "FROM attendance WHERE worker_id = ?",
                 new String[]{String.valueOf(workerId)})) {
             if (c.moveToFirst()) {
                 ws.fullDays = c.getInt(0);
                 ws.halfDays = c.getInt(1);
                 ws.absentDays = c.getInt(2);
-                ws.totalEarned = c.getDouble(3);
+                ws.totalExtra = c.getDouble(3);
+                ws.totalEarned = c.getDouble(4);
             }
         }
 
@@ -459,7 +561,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String attSql = "SELECT "
                 + "COUNT(DISTINCT CASE WHEN status IN (1, 2) THEN worker_id END), "
                 + "COALESCE(SUM(CASE WHEN status = 2 THEN 1.0 WHEN status = 1 THEN 0.5 ELSE 0.0 END), 0), "
-                + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END), 0) "
+                + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END + extra_amount), 0) "
                 + "FROM attendance WHERE task_id = ?"
                 + (hasDateFilter ? " AND work_date >= ? AND work_date <= ?" : "");
         String[] attArgs = hasDateFilter
@@ -527,6 +629,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 cv.put("id", t.id);
                 cv.put("name", t.name);
                 cv.put("season_note", t.seasonNote);
+                cv.put("is_archived", t.isArchived ? 1 : 0);
                 cv.put("created_at", t.createdAt);
                 db.insertOrThrow("tasks", null, cv);
             }
@@ -547,6 +650,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 cv.put("work_date", a.workDate);
                 cv.put("status", a.status);
                 cv.put("wage_snapshot", a.wageSnapshot);
+                cv.put("extra_amount", a.extraAmount);
+                cv.put("extra_note", a.extraNote);
                 db.insertOrThrow("attendance", null, cv);
             }
             for (PaymentRecord p : paymentList) {

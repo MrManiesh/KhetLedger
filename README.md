@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/MrManiesh/KhetLedger/releases/latest">
-    <img src="https://img.shields.io/badge/Download-APK%20v1.0.0-276342?style=for-the-badge&logo=android" alt="Download APK" />
+    <img src="https://img.shields.io/badge/Download-APK%20v1.1.0-276342?style=for-the-badge&logo=android" alt="Download APK" />
   </a>
   <img src="https://img.shields.io/badge/Min%20SDK-24%20(Android%207.0)-153B27?style=for-the-badge" alt="Min SDK 24" />
   <img src="https://img.shields.io/badge/Offline-100%25%20Local-D99B38?style=for-the-badge" alt="100% Offline" />
@@ -33,15 +33,19 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 ## Features
 
 - **100% Offline & Private**: Requests zero permissions (no `INTERNET` permission). All records stay locally on your phone in SQLite (`khetledger.db`).
-- **Task & Season Isolation**: Create separate field tasks with optional season notes. Workers, attendance, and wage ledgers in one task have zero overlap with any other task.
-- **Fast Daily Attendance**:
+- **Task & Season Isolation (Active & Completed)**: Create separate field tasks with optional season notes. Workers, attendance, and wage ledgers in one task have zero overlap with any other task. Mark finished seasons as **Completed** to keep your main Tasks list tidy while retaining all history on the Dashboard.
+- **Copy Workers Across Tasks**: One-time import of worker names and basic wages from another task into a new task without linking them.
+- **Fast Daily Attendance + Overtime/Deductions**:
   - One-tap **Full Day** (`1.0×` wage), **Half Day** (`0.5×` wage), or **Absent** (`0×`) marking per worker.
-  - Step day-by-day (`<` / `>`) or jump to any date with the calendar picker.
-  - Quick **All Full / Clear Day** action and live daily headcount & expense summary.
-- **Worker Wage & Payment Ledger**:
+  - Long-press a row (or tap `± Adj`) to add optional **Overtime / Bonus (`+`)** or **Deduction (`-`)** with a note.
+  - Step day-by-day (`<` / `>`) or jump to any date with the calendar picker, plus quick **All Full / Clear Day** action.
+- **Search, Sort & Bulk Settlement**:
+  - Search workers by name and sort by **Name (A-Z)**, **Highest Due**, or **Most Days**.
+  - **Bulk Settle Due**: Mark remaining balances as paid for multiple workers in one transaction.
+- **Worker Wage & Payment Ledger + Shareable Slip**:
   - Add workers with just **Name** and **Basic Daily Wage (`₹`)**.
-  - View each worker's effective days (`Full · Half · Absent`), **Total Earned**, **Paid / Advances**, and **Balance Due**.
-  - Record payments or advances by date with optional notes, and inspect or edit individual attendance/payment entries.
+  - View each worker's effective days (`Full · Half · Absent`), overtime/adjustments, **Total Earned**, **Paid / Advances**, and **Balance Due**.
+  - **Share Wage Slip** as formatted text (WhatsApp / SMS) or **Print / Save as PDF** offline.
 - **Owner Dashboard**:
   - Shows **Total Field Expense (`₹`)**, **Paid / Advances**, **Balance Due**, **Workers Worked**, and **Total Work-Days**.
   - Filter by **Task** and **Date Range** (*All Time*, *Today*, *Last 7 Days*, *This Month*, or *Custom Range*).
@@ -66,7 +70,7 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 
 ## Download & Install
 
-1. Download **`KhetLedger-v1.0.0.apk`** from the [Releases page](https://github.com/MrManiesh/KhetLedger/releases/latest).
+1. Download **`KhetLedger-v1.1.0.apk`** from the [Releases page](https://github.com/MrManiesh/KhetLedger/releases/latest).
 2. Open it from your phone's **Downloads** / **Files** app and tap **Install**.
 
 ---
@@ -94,7 +98,7 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
     ├── db/DatabaseHelper.java      # SQLite schema, CRUD, and dashboard aggregations
     ├── model/                      # Task, Worker, Attendance, Payment & Summary models
     ├── ui/                         # MainActivity, TaskDetailActivity, WorkerDetailActivity
-    └── util/                       # Rupee formatting, ISO dates, CSV & JSON backup
+    └── util/                       # Rupee formatting, ISO dates, PDF/text slips, CSV & JSON backup
 ```
 
 ---
@@ -108,4 +112,4 @@ chmod +x build.sh
 ./build.sh
 ```
 
-The signed, 4-byte-aligned APK is generated at `dist/KhetLedger-v1.0.0.apk`.
+The signed, 4-byte-aligned APK is generated at `dist/KhetLedger-v1.1.0.apk`.

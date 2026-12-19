@@ -2,12 +2,14 @@ package com.khetledger.app.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,11 +22,12 @@ import com.khetledger.app.model.Worker;
 import com.khetledger.app.model.WorkerSummary;
 import com.khetledger.app.util.DateUtils;
 import com.khetledger.app.util.FormatUtils;
+import com.khetledger.app.util.WorkerSlipHelper;
 
 import java.util.List;
 
 /**
- * Displays a worker's full attendance log, payment/advance history, and edit/delete actions.
+ * Displays a worker's full attendance log, payment/advance history, shareable slip, and edit/delete actions.
  */
 public class WorkerDetailActivity extends Activity {
 
@@ -36,7 +39,7 @@ public class WorkerDetailActivity extends Activity {
     private Task parentTask;
 
     private TextView tvHeaderName, tvHeaderSub;
-    private TextView tvSummaryDays, tvTotalEarned, tvTotalPaid, tvBalanceDue;
+    private TextView tvSummaryDays, tvWorkerExtraLine, tvTotalEarned, tvTotalPaid, tvBalanceDue;
     private TextView tvNoPayments, tvNoAttLog;
     private LinearLayout paymentsContainer, attendanceLogContainer;
 
@@ -57,6 +60,7 @@ public class WorkerDetailActivity extends Activity {
         tvHeaderName = findViewById(R.id.tvWorkerHeaderName);
         tvHeaderSub = findViewById(R.id.tvWorkerHeaderSub);
         tvSummaryDays = findViewById(R.id.tvWorkerSummaryDays);
+        tvWorkerExtraLine = findViewById(R.id.tvWorkerExtraLine);
         tvTotalEarned = findViewById(R.id.tvWorkerTotalEarned);
         tvTotalPaid = findViewById(R.id.tvWorkerTotalPaid);
         tvBalanceDue = findViewById(R.id.tvWorkerBalanceDue);
@@ -71,6 +75,7 @@ public class WorkerDetailActivity extends Activity {
         findViewById(R.id.btnEditWorker).setOnClickListener(v -> showEditWorkerDialog());
         findViewById(R.id.btnDeleteWorker).setOnClickListener(v -> confirmDeleteWorker());
         findViewById(R.id.btnRecordPayment).setOnClickListener(v -> showPaymentDialog());
+        findViewById(R.id.btnShareSlip).setOnClickListener(v -> showShareSlipChooser());
     }
 
     private void refreshAll() {
@@ -92,12 +97,46 @@ public class WorkerDetailActivity extends Activity {
         tvSummaryDays.setText(FormatUtils.formatDays(summary.getEffectiveDays())
                 + " effective days (" + summary.fullDays + " Full · "
                 + summary.halfDays + " Half · " + summary.absentDays + " Absent)");
+
+        if (Math.abs(summary.totalExtra) >= 0.005) {
+            tvWorkerExtraLine.setVisibility(View.VISIBLE);
+            String sign = summary.totalExtra > 0 ? "+" : "";
+            tvWorkerExtraLine.setText("Includes Overtime / Adj: " + sign + FormatUtils.formatRupees(summary.totalExtra));
+        } else {
+            tvWorkerExtraLine.setVisibility(View.GONE);
+        }
+
         tvTotalEarned.setText(FormatUtils.formatRupees(summary.totalEarned));
         tvTotalPaid.setText(FormatUtils.formatRupees(summary.totalPaid));
         tvBalanceDue.setText(FormatUtils.formatRupees(summary.getBalanceDue()));
 
         renderPayments();
         renderAttendanceLogs();
+    }
+
+    private void showShareSlipChooser() {
+        final List<PaymentRecord> payments = db.getPaymentsForWorker(workerId);
+        final List<AttendanceRecord> logs = db.getAttendanceForWorker(workerId);
+        String[] choices = new String[]{
+                "Share as Text (WhatsApp / SMS)",
+                "Print / Save as PDF"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("Share Wage Slip")
+                .setItems(choices, (dialog, which) -> {
+                    if (which == 0) {
+                        String text = WorkerSlipHelper.buildShareTextSlip(parentTask, summary, payments);
+                        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                        sendIntent.setType("text/plain");
+                        sendIntent.putExtra(Intent.EXTRA_SUBJECT, "Wage Slip - " + summary.worker.name);
+                        sendIntent.putExtra(Intent.EXTRA_TEXT, text);
+                        startActivity(Intent.createChooser(sendIntent, "Share Wage Slip"));
+                    } else {
+                        WorkerSlipHelper.printOrSavePdfSlip(this, parentTask, summary, logs, payments);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void renderPayments() {
@@ -159,8 +198,20 @@ public class WorkerDetailActivity extends Activity {
             TextView tvStatus = row.findViewById(R.id.tvLogStatus);
 
             tvDate.setText(DateUtils.formatShortDisplay(rec.workDate));
-            tvWage.setText("Earned: " + FormatUtils.formatRupees(rec.getEarnedAmount())
-                    + " (Rate: " + FormatUtils.formatRupees(rec.wageSnapshot) + ")");
+            StringBuilder wageLine = new StringBuilder();
+            wageLine.append("Earned: ").append(FormatUtils.formatRupees(rec.getEarnedAmount()));
+            if (Math.abs(rec.extraAmount) >= 0.005) {
+                String sign = rec.extraAmount > 0 ? "+" : "";
+                wageLine.append(" (Base ").append(FormatUtils.formatRupees(rec.getBaseAmount()))
+                        .append(" ").append(sign).append(FormatUtils.formatRupees(rec.extraAmount));
+                if (!rec.extraNote.isEmpty()) {
+                    wageLine.append(" · ").append(rec.extraNote);
+                }
+                wageLine.append(")");
+            } else {
+                wageLine.append(" (Rate: ").append(FormatUtils.formatRupees(rec.wageSnapshot)).append(")");
+            }
+            tvWage.setText(wageLine.toString());
 
             if (rec.status == AttendanceRecord.STATUS_FULL) {
                 tvStatus.setText("Full Day");
@@ -176,7 +227,7 @@ public class WorkerDetailActivity extends Activity {
                 tvStatus.setTextColor(getColor(R.color.red_text));
             }
 
-            row.setOnClickListener(v -> showEditLogStatusDialog(rec));
+            row.setOnClickListener(v -> showEditLogWithAdjustmentDialog(rec));
             row.findViewById(R.id.btnDeleteAttLog).setOnClickListener(v ->
                     new AlertDialog.Builder(this)
                             .setTitle("Remove Attendance Entry?")
@@ -192,20 +243,57 @@ public class WorkerDetailActivity extends Activity {
         }
     }
 
-    private void showEditLogStatusDialog(final AttendanceRecord rec) {
-        final String[] options = new String[]{"Full Day (1x)", "Half Day (0.5x)", "Absent (0x)"};
-        final int[] statuses = new int[]{AttendanceRecord.STATUS_FULL, AttendanceRecord.STATUS_HALF, AttendanceRecord.STATUS_ABSENT};
-        int checked = rec.status == AttendanceRecord.STATUS_FULL ? 0 : (rec.status == AttendanceRecord.STATUS_HALF ? 1 : 2);
+    private void showEditLogWithAdjustmentDialog(final AttendanceRecord rec) {
+        View view = LayoutInflater.from(this).inflate(R.layout.dialog_day_adjustment, null);
 
-        new AlertDialog.Builder(this)
-                .setTitle(DateUtils.formatShortDisplay(rec.workDate))
-                .setSingleChoiceItems(options, checked, (dialog, which) -> {
-                    db.setAttendance(rec.taskId, rec.workerId, rec.workDate, statuses[which], rec.wageSnapshot);
-                    dialog.dismiss();
-                    refreshAll();
-                })
+        RadioButton rbFull = view.findViewById(R.id.rbAdjFull);
+        RadioButton rbHalf = view.findViewById(R.id.rbAdjHalf);
+        RadioButton rbAbsent = view.findViewById(R.id.rbAdjAbsent);
+        RadioButton rbBonus = view.findViewById(R.id.rbAdjBonus);
+        RadioButton rbDeduct = view.findViewById(R.id.rbAdjDeduct);
+        EditText etAmount = view.findViewById(R.id.etAdjAmount);
+        EditText etNote = view.findViewById(R.id.etAdjNote);
+
+        if (rec.status == AttendanceRecord.STATUS_HALF) rbHalf.setChecked(true);
+        else if (rec.status == AttendanceRecord.STATUS_ABSENT) rbAbsent.setChecked(true);
+        else rbFull.setChecked(true);
+
+        if (Math.abs(rec.extraAmount) >= 0.005) {
+            if (rec.extraAmount < 0) rbDeduct.setChecked(true);
+            else rbBonus.setChecked(true);
+            etAmount.setText(FormatUtils.formatPlainAmount(Math.abs(rec.extraAmount)));
+            etNote.setText(rec.extraNote);
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Edit " + DateUtils.formatShortDisplay(rec.workDate))
+                .setView(view)
+                .setPositiveButton("Save", null)
                 .setNegativeButton("Cancel", null)
-                .show();
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String amtStr = etAmount.getText().toString().trim();
+            double absAmt = 0.0;
+            if (!amtStr.isEmpty()) {
+                try {
+                    absAmt = Double.parseDouble(amtStr);
+                    if (absAmt < 0) throw new NumberFormatException();
+                } catch (NumberFormatException e) {
+                    etAmount.setError("Enter valid amount");
+                    return;
+                }
+            }
+            int chosenStatus = rbHalf.isChecked() ? AttendanceRecord.STATUS_HALF
+                    : (rbAbsent.isChecked() ? AttendanceRecord.STATUS_ABSENT : AttendanceRecord.STATUS_FULL);
+            double signedExtra = rbDeduct.isChecked() ? -absAmt : absAmt;
+            String note = absAmt == 0 ? "" : etNote.getText().toString().trim();
+
+            db.setAttendance(rec.taskId, rec.workerId, rec.workDate, chosenStatus, rec.wageSnapshot, signedExtra, note);
+            dialog.dismiss();
+            refreshAll();
+        }));
+        dialog.show();
     }
 
     private void showPaymentDialog() {

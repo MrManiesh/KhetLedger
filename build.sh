@@ -130,7 +130,7 @@ if [ ! -f "$KEYSTORE" ]; then
         -dname "CN=KhetLedger, OU=Mobile, O=KhetLedger, L=India, S=India, C=IN"
 fi
 
-FINAL_APK="$OUT_DIR/KhetLedger-v1.0.0.apk"
+FINAL_APK="$OUT_DIR/KhetLedger-v1.1.0.apk"
 apksigner sign \
     --ks "$KEYSTORE" \
     --ks-key-alias khetledger \

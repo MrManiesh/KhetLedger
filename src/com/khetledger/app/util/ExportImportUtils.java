@@ -35,26 +35,28 @@ public final class ExportImportUtils {
 
     public static String buildAllTasksCsv(DatabaseHelper db) {
         StringBuilder sb = new StringBuilder();
-        // UTF-8 BOM helps Excel / mobile spreadsheet apps recognize ₹ properly
         sb.append('\uFEFF');
-        sb.append("Task,Season/Note,Worker Name,Daily Wage (INR),Full Days,Half Days,Absent Days,Effective Days,Total Earned (INR),Paid (INR),Balance Due (INR)\n");
+        sb.append("Task,Status,Season/Note,Worker Name,Daily Wage (INR),Full Days,Half Days,Absent Days,Effective Days,Overtime/Adj (INR),Total Earned (INR),Paid (INR),Balance Due (INR)\n");
 
         List<Task> tasks = db.getAllTasks();
         double grandEarned = 0;
         double grandPaid = 0;
 
         for (Task t : tasks) {
+            String taskStatus = t.isArchived ? "Completed" : "Active";
             List<WorkerSummary> workers = db.getWorkerSummariesForTask(t.id);
             if (workers.isEmpty()) {
                 sb.append(csvCell(t.name)).append(',')
+                  .append(taskStatus).append(',')
                   .append(csvCell(t.seasonNote)).append(',')
-                  .append("(No workers),0,0,0,0,0,0,0,0\n");
+                  .append("(No workers),0,0,0,0,0,0,0,0,0\n");
                 continue;
             }
             for (WorkerSummary ws : workers) {
                 grandEarned += ws.totalEarned;
                 grandPaid += ws.totalPaid;
                 sb.append(csvCell(t.name)).append(',')
+                  .append(taskStatus).append(',')
                   .append(csvCell(t.seasonNote)).append(',')
                   .append(csvCell(ws.worker.name)).append(',')
                   .append(FormatUtils.formatPlainAmount(ws.worker.dailyWage)).append(',')
@@ -62,13 +64,14 @@ public final class ExportImportUtils {
                   .append(ws.halfDays).append(',')
                   .append(ws.absentDays).append(',')
                   .append(FormatUtils.formatDays(ws.getEffectiveDays())).append(',')
+                  .append(FormatUtils.formatPlainAmount(ws.totalExtra)).append(',')
                   .append(FormatUtils.formatPlainAmount(ws.totalEarned)).append(',')
                   .append(FormatUtils.formatPlainAmount(ws.totalPaid)).append(',')
                   .append(FormatUtils.formatPlainAmount(ws.getBalanceDue())).append('\n');
             }
         }
 
-        sb.append("\nTOTAL,,,,,,,,")
+        sb.append("\nTOTAL,,,,,,,,,,")
           .append(FormatUtils.formatPlainAmount(grandEarned)).append(',')
           .append(FormatUtils.formatPlainAmount(grandPaid)).append(',')
           .append(FormatUtils.formatPlainAmount(grandEarned - grandPaid)).append('\n');
@@ -85,11 +88,11 @@ public final class ExportImportUtils {
         if (!task.seasonNote.isEmpty()) {
             sb.append(" (").append(csvCell(task.seasonNote)).append(")");
         }
+        sb.append(task.isArchived ? " [Completed]" : " [Active]");
         sb.append("\n\n");
 
-        // Section 1: Worker Summary
         sb.append("WORKER SUMMARY\n");
-        sb.append("Worker Name,Daily Wage (INR),Full Days,Half Days,Absent Days,Effective Days,Total Earned (INR),Paid (INR),Balance Due (INR)\n");
+        sb.append("Worker Name,Daily Wage (INR),Full Days,Half Days,Absent Days,Effective Days,Overtime/Adj (INR),Total Earned (INR),Paid (INR),Balance Due (INR)\n");
         List<WorkerSummary> summaries = db.getWorkerSummariesForTask(taskId);
         Map<Long, String> workerNames = new HashMap<>();
         TaskSummary ts = db.getTaskSummary(task, null, null);
@@ -101,18 +104,18 @@ public final class ExportImportUtils {
               .append(ws.halfDays).append(',')
               .append(ws.absentDays).append(',')
               .append(FormatUtils.formatDays(ws.getEffectiveDays())).append(',')
+              .append(FormatUtils.formatPlainAmount(ws.totalExtra)).append(',')
               .append(FormatUtils.formatPlainAmount(ws.totalEarned)).append(',')
               .append(FormatUtils.formatPlainAmount(ws.totalPaid)).append(',')
               .append(FormatUtils.formatPlainAmount(ws.getBalanceDue())).append('\n');
         }
-        sb.append("TASK TOTAL,,,,,").append(FormatUtils.formatDays(ts.totalEffectiveDays)).append(',')
+        sb.append("TASK TOTAL,,,,,").append(FormatUtils.formatDays(ts.totalEffectiveDays)).append(",,")
           .append(FormatUtils.formatPlainAmount(ts.totalExpense)).append(',')
           .append(FormatUtils.formatPlainAmount(ts.totalPaid)).append(',')
           .append(FormatUtils.formatPlainAmount(ts.getBalanceDue())).append('\n');
 
-        // Section 2: Daily Attendance Log
         sb.append("\nDAILY ATTENDANCE LOG\n");
-        sb.append("Date,Worker Name,Status,Wage Earned (INR)\n");
+        sb.append("Date,Worker Name,Status,Base Wage (INR),Overtime/Adj (INR),Total Earned (INR),Adj Note\n");
         List<AttendanceRecord> logs = db.getAttendanceForTask(taskId);
         for (AttendanceRecord rec : logs) {
             String wName = workerNames.get(rec.workerId);
@@ -122,7 +125,10 @@ public final class ExportImportUtils {
             sb.append(rec.workDate).append(',')
               .append(csvCell(wName)).append(',')
               .append(statusLabel).append(',')
-              .append(FormatUtils.formatPlainAmount(rec.getEarnedAmount())).append('\n');
+              .append(FormatUtils.formatPlainAmount(rec.getBaseAmount())).append(',')
+              .append(FormatUtils.formatPlainAmount(rec.extraAmount)).append(',')
+              .append(FormatUtils.formatPlainAmount(rec.getEarnedAmount())).append(',')
+              .append(csvCell(rec.extraNote)).append('\n');
         }
 
         return sb.toString();
@@ -131,7 +137,7 @@ public final class ExportImportUtils {
     public static String buildJsonBackup(DatabaseHelper db) throws JSONException {
         JSONObject root = new JSONObject();
         root.put("app", "KhetLedger");
-        root.put("version", 1);
+        root.put("version", 2);
         root.put("exportedAt", System.currentTimeMillis());
 
         JSONArray tasksArr = new JSONArray();
@@ -140,6 +146,7 @@ public final class ExportImportUtils {
             obj.put("id", t.id);
             obj.put("name", t.name);
             obj.put("seasonNote", t.seasonNote);
+            obj.put("isArchived", t.isArchived);
             obj.put("createdAt", t.createdAt);
             tasksArr.put(obj);
         }
@@ -166,6 +173,8 @@ public final class ExportImportUtils {
             obj.put("workDate", a.workDate);
             obj.put("status", a.status);
             obj.put("wageSnapshot", a.wageSnapshot);
+            obj.put("extraAmount", a.extraAmount);
+            obj.put("extraNote", a.extraNote);
             attArr.put(obj);
         }
         root.put("attendance", attArr);
@@ -201,6 +210,7 @@ public final class ExportImportUtils {
                     o.getLong("id"),
                     o.getString("name"),
                     o.optString("seasonNote", ""),
+                    o.optBoolean("isArchived", false),
                     o.optLong("createdAt", System.currentTimeMillis())
             ));
         }
@@ -228,7 +238,9 @@ public final class ExportImportUtils {
                     o.getLong("workerId"),
                     o.getString("workDate"),
                     o.getInt("status"),
-                    o.getDouble("wageSnapshot")
+                    o.getDouble("wageSnapshot"),
+                    o.optDouble("extraAmount", 0.0),
+                    o.optString("extraNote", "")
             ));
         }
 
