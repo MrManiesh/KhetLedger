@@ -80,7 +80,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Earned"
+                android:text="@string/earned_label"
                 android:textColor="@color/text_muted"
                 android:textSize="11sp" />
 
@@ -103,7 +103,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Paid"
+                android:text="@string/paid_label"
                 android:textColor="@color/text_muted"
                 android:textSize="11sp" />
 
@@ -126,7 +126,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Balance Due"
+                android:text="@string/balance_due"
                 android:textColor="@color/text_muted"
                 android:textSize="11sp" />
 
@@ -157,7 +157,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="+ Pay / Advance"
+            android:text="@string/quick_pay_btn"
             android:textColor="@color/emerald_dark"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -172,7 +172,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Details &amp; Edit"
+            android:text="@string/details_edit_btn"
             android:textColor="@color/text_primary"
             android:textSize="12sp"
             android:textStyle="bold" />

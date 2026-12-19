@@ -2,6 +2,7 @@ package com.khetledger.app.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -25,6 +26,7 @@ import com.khetledger.app.model.TaskSummary;
 import com.khetledger.app.util.DateUtils;
 import com.khetledger.app.util.ExportImportUtils;
 import com.khetledger.app.util.FormatUtils;
+import com.khetledger.app.util.LocaleHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +39,9 @@ public class MainActivity extends Activity {
     private static final int REQ_EXPORT_ALL_CSV = 1001;
     private static final int REQ_EXPORT_JSON = 1002;
     private static final int REQ_RESTORE_JSON = 1003;
+
+    private static final String STATE_TAB = "state_tab";
+    private static final String STATE_SHOW_COMPLETED = "state_show_completed";
 
     private static final int TAB_DASHBOARD = 0;
     private static final int TAB_TASKS = 1;
@@ -71,11 +76,16 @@ public class MainActivity extends Activity {
 
     // Filter state
     private final List<Task> filterTaskList = new ArrayList<>();
-    private long selectedTaskFilterId = -1L; // -1 = All Tasks
-    private int selectedDatePreset = 0; // 0=All, 1=Today, 2=7d, 3=Month, 4=Custom
+    private long selectedTaskFilterId = -1L;
+    private int selectedDatePreset = 0;
     private String customFromIso = DateUtils.startOfMonthIso();
     private String customToIso = DateUtils.todayIso();
     private boolean suppressSpinnerEvents = false;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,13 +93,27 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         db = DatabaseHelper.getInstance(this);
 
+        if (savedInstanceState != null) {
+            currentTab = savedInstanceState.getInt(STATE_TAB, TAB_DASHBOARD);
+            showCompletedTasks = savedInstanceState.getBoolean(STATE_SHOW_COMPLETED, false);
+        }
+
         bindViews();
         setupNavigation();
         setupDashboardFilters();
         setupTasksActions();
         setupBackupActions();
 
-        switchTab(TAB_DASHBOARD);
+        findViewById(R.id.btnLanguageSwitch).setOnClickListener(v -> LocaleHelper.showLanguageDialog(this));
+
+        switchTab(currentTab);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TAB, currentTab);
+        outState.putBoolean(STATE_SHOW_COMPLETED, showCompletedTasks);
     }
 
     @Override
@@ -160,7 +184,11 @@ public class MainActivity extends Activity {
 
     private void setupDashboardFilters() {
         String[] datePresets = new String[]{
-                "All Time", "Today", "Last 7 Days", "This Month", "Custom Range"
+                getString(R.string.preset_all_time),
+                getString(R.string.preset_today),
+                getString(R.string.preset_last_7),
+                getString(R.string.preset_this_month),
+                getString(R.string.preset_custom)
         };
         ArrayAdapter<String> dateAdapter = new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_item, datePresets);
@@ -220,8 +248,8 @@ public class MainActivity extends Activity {
     }
 
     private void updateCustomDateLabels() {
-        tvDashFromDate.setText("From: " + DateUtils.formatShortDisplay(customFromIso));
-        tvDashToDate.setText("To: " + DateUtils.formatShortDisplay(customToIso));
+        tvDashFromDate.setText(getString(R.string.from_date, DateUtils.formatShortDisplay(customFromIso)));
+        tvDashToDate.setText(getString(R.string.to_date, DateUtils.formatShortDisplay(customToIso)));
     }
 
     private void setupTasksActions() {
@@ -255,15 +283,15 @@ public class MainActivity extends Activity {
 
         findViewById(R.id.btnRestoreJson).setOnClickListener(v ->
                 new AlertDialog.Builder(this)
-                        .setTitle("Restore Backup?")
-                        .setMessage("Restoring a backup replaces all current tasks, workers, attendance, and payment records on this phone. Continue?")
-                        .setPositiveButton("Choose File", (d, w) -> {
+                        .setTitle(R.string.restore_title)
+                        .setMessage(R.string.restore_msg)
+                        .setPositiveButton(R.string.choose_file, (d, w) -> {
                             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                             intent.addCategory(Intent.CATEGORY_OPENABLE);
                             intent.setType("*/*");
                             startActivityForResult(intent, REQ_RESTORE_JSON);
                         })
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(R.string.cancel, null)
                         .show());
     }
 
@@ -277,19 +305,19 @@ public class MainActivity extends Activity {
             if (requestCode == REQ_EXPORT_ALL_CSV) {
                 String csv = ExportImportUtils.buildAllTasksCsv(db);
                 ExportImportUtils.writeTextToUri(getContentResolver(), uri, csv);
-                Toast.makeText(this, "CSV report saved.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.csv_saved, Toast.LENGTH_SHORT).show();
             } else if (requestCode == REQ_EXPORT_JSON) {
                 String json = ExportImportUtils.buildJsonBackup(db);
                 ExportImportUtils.writeTextToUri(getContentResolver(), uri, json);
-                Toast.makeText(this, "Backup saved.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.backup_saved, Toast.LENGTH_SHORT).show();
             } else if (requestCode == REQ_RESTORE_JSON) {
                 String content = ExportImportUtils.readTextFromUri(getContentResolver(), uri);
                 ExportImportUtils.restoreJsonBackup(db, content);
-                Toast.makeText(this, "Backup restored successfully.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, R.string.backup_restored, Toast.LENGTH_LONG).show();
                 refreshAll();
             }
         } catch (Exception e) {
-            Toast.makeText(this, "Operation failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.op_failed, e.getMessage()), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -307,11 +335,12 @@ public class MainActivity extends Activity {
         filterTaskList.addAll(db.getAllTasks());
 
         List<String> names = new ArrayList<>();
-        names.add("All Tasks");
+        names.add(getString(R.string.all_tasks));
         int selectionIndex = 0;
+        String completedSuffix = " (" + getString(R.string.completed_label) + ")";
         for (int i = 0; i < filterTaskList.size(); i++) {
             Task t = filterTaskList.get(i);
-            names.add(t.isArchived ? t.name + " (Completed)" : t.name);
+            names.add(t.isArchived ? t.name + completedSuffix : t.name);
             if (t.id == selectedTaskFilterId) {
                 selectionIndex = i + 1;
             }
@@ -354,7 +383,7 @@ public class MainActivity extends Activity {
         tvDashPaid.setText(FormatUtils.formatRupees(dash.totalPaid));
         tvDashBalanceDue.setText(FormatUtils.formatRupees(dash.getBalanceDue()));
         tvDashWorkersWorked.setText(dash.workersWorked + " / " + dash.totalRegisteredWorkers);
-        tvDashTotalDays.setText(FormatUtils.formatDays(dash.totalEffectiveDays) + " days");
+        tvDashTotalDays.setText(FormatUtils.formatDays(dash.totalEffectiveDays) + " " + getString(R.string.days_unit));
 
         dashTasksContainer.removeAllViews();
         if (dash.taskSummaries.isEmpty()) {
@@ -376,13 +405,13 @@ public class MainActivity extends Activity {
                 title += " · " + ts.task.seasonNote;
             }
             if (ts.task.isArchived) {
-                title += " (Completed)";
+                title += " (" + getString(R.string.completed_label) + ")";
             }
             tvName.setText(title);
-            tvSub.setText(ts.workersWorked + "/" + ts.totalWorkers + " workers worked · "
-                    + FormatUtils.formatDays(ts.totalEffectiveDays) + " days");
+            tvSub.setText(getString(R.string.dash_task_sub,
+                    ts.workersWorked, ts.totalWorkers, FormatUtils.formatDays(ts.totalEffectiveDays)));
             tvExpense.setText(FormatUtils.formatRupees(ts.totalExpense));
-            tvDue.setText("Due: " + FormatUtils.formatRupees(ts.getBalanceDue()));
+            tvDue.setText(getString(R.string.due_prefix, FormatUtils.formatRupees(ts.getBalanceDue())));
 
             card.setOnClickListener(v -> openTaskDetail(ts.task.id));
             dashTasksContainer.addView(card);
@@ -393,8 +422,8 @@ public class MainActivity extends Activity {
         List<Task> activeTasks = db.getTasksByArchived(false);
         List<Task> completedTasks = db.getTasksByArchived(true);
 
-        tabActiveTasks.setText("Active (" + activeTasks.size() + ")");
-        tabCompletedTasks.setText("Completed (" + completedTasks.size() + ")");
+        tabActiveTasks.setText(getString(R.string.active_tab_fmt, activeTasks.size()));
+        tabCompletedTasks.setText(getString(R.string.completed_tab_fmt, completedTasks.size()));
 
         UiHelper.styleTogglePill(tabActiveTasks, !showCompletedTasks,
                 getColor(R.color.emerald_soft), getColor(R.color.emerald_dark), getColor(R.color.emerald_primary),
@@ -409,8 +438,8 @@ public class MainActivity extends Activity {
         if (visible.isEmpty()) {
             tasksEmptyState.setVisibility(View.VISIBLE);
             if (showCompletedTasks) {
-                tvTasksEmptyTitle.setText("No Completed Tasks");
-                tvTasksEmptyDesc.setText("Finished tasks marked as Completed will appear here while keeping all totals in the Dashboard.");
+                tvTasksEmptyTitle.setText(R.string.no_completed_title);
+                tvTasksEmptyDesc.setText(R.string.no_completed_desc);
             } else {
                 tvTasksEmptyTitle.setText(R.string.no_tasks_title);
                 tvTasksEmptyDesc.setText(R.string.no_tasks_desc);
@@ -442,8 +471,8 @@ public class MainActivity extends Activity {
                 tvSeason.setText(t.seasonNote);
             }
 
-            tvMeta.setText(ts.totalWorkers + " workers · "
-                    + FormatUtils.formatDays(ts.totalEffectiveDays) + " total work-days");
+            tvMeta.setText(getString(R.string.task_meta_fmt,
+                    ts.totalWorkers, FormatUtils.formatDays(ts.totalEffectiveDays)));
             tvExp.setText(FormatUtils.formatRupees(ts.totalExpense));
             tvPaid.setText(FormatUtils.formatRupees(ts.totalPaid));
             tvDue.setText(FormatUtils.formatRupees(ts.getBalanceDue()));
@@ -457,16 +486,16 @@ public class MainActivity extends Activity {
 
     private void showTaskMenu(View anchor, final Task task) {
         PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add(0, 1, 0, "Edit Task");
-        popup.getMenu().add(0, 2, 1, task.isArchived ? "Move to Active" : "Mark Completed");
-        popup.getMenu().add(0, 3, 2, "Delete Task");
+        popup.getMenu().add(0, 1, 0, R.string.edit_task);
+        popup.getMenu().add(0, 2, 1, task.isArchived ? R.string.move_to_active : R.string.mark_completed);
+        popup.getMenu().add(0, 3, 2, R.string.delete_task);
         popup.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == 1) {
                 showTaskDialog(task);
             } else if (id == 2) {
                 db.setTaskArchived(task.id, !task.isArchived);
-                Toast.makeText(this, task.isArchived ? "Moved back to Active tasks." : "Marked as Completed.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, task.isArchived ? R.string.moved_to_active : R.string.marked_completed, Toast.LENGTH_SHORT).show();
                 refreshAll();
             } else if (id == 3) {
                 confirmDeleteTask(task);
@@ -493,17 +522,17 @@ public class MainActivity extends Activity {
         }
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(existing == null ? "New Field Task" : "Edit Field Task")
+                .setTitle(existing == null ? R.string.new_field_task : R.string.edit_field_task)
                 .setView(view)
-                .setPositiveButton(existing == null ? "Create" : "Save", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(existing == null ? R.string.create : R.string.save, null)
+                .setNegativeButton(R.string.cancel, null)
                 .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
             String season = etSeason.getText().toString().trim();
             if (name.isEmpty()) {
-                etName.setError("Enter a task name");
+                etName.setError(getString(R.string.err_enter_task_name));
                 return;
             }
             if (existing == null) {
@@ -521,13 +550,13 @@ public class MainActivity extends Activity {
 
     private void confirmDeleteTask(final Task task) {
         new AlertDialog.Builder(this)
-                .setTitle("Delete \"" + task.name + "\"?")
-                .setMessage("This will permanently remove this task and all its workers, attendance records, and payment history.")
-                .setPositiveButton("Delete", (d, w) -> {
+                .setTitle(getString(R.string.delete_task_title, task.name))
+                .setMessage(R.string.delete_task_msg)
+                .setPositiveButton(R.string.delete, (d, w) -> {
                     db.deleteTask(task.id);
                     refreshAll();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 }

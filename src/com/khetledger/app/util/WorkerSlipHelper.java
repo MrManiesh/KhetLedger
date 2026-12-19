@@ -17,6 +17,7 @@ import android.print.PrintDocumentInfo;
 import android.print.PrintManager;
 import android.print.pdf.PrintedPdfDocument;
 
+import com.khetledger.app.R;
 import com.khetledger.app.model.AttendanceRecord;
 import com.khetledger.app.model.PaymentRecord;
 import com.khetledger.app.model.Task;
@@ -28,42 +29,37 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Generates shareable plain-text worker wage slips and offline printable/savable PDF slips.
+ * Generates localized shareable plain-text worker wage slips and offline printable/savable PDF slips.
  */
 public final class WorkerSlipHelper {
 
     private WorkerSlipHelper() {}
 
-    public static String buildShareTextSlip(Task task, WorkerSummary ws, List<PaymentRecord> payments) {
+    public static String buildShareTextSlip(Context ctx, Task task, WorkerSummary ws, List<PaymentRecord> payments) {
         StringBuilder sb = new StringBuilder();
-        sb.append("*KhetLedger — Worker Wage Slip*\n");
+        sb.append('*').append(ctx.getString(R.string.slip_title)).append("*\n");
         if (task != null) {
-            sb.append("Task: ").append(task.name);
-            if (!task.seasonNote.isEmpty()) {
-                sb.append(" (").append(task.seasonNote).append(")");
-            }
-            sb.append('\n');
+            String taskName = task.name + (task.seasonNote.isEmpty() ? "" : " (" + task.seasonNote + ")");
+            sb.append(ctx.getString(R.string.slip_task, taskName)).append('\n');
         }
-        sb.append("Worker: ").append(ws.worker.name)
-          .append(" (").append(FormatUtils.formatRupees(ws.worker.dailyWage)).append("/day)\n");
+        sb.append(ctx.getString(R.string.slip_worker, ws.worker.name, FormatUtils.formatRupees(ws.worker.dailyWage))).append('\n');
         sb.append("----------------------------\n");
-        sb.append("Attendance: ").append(FormatUtils.formatDays(ws.getEffectiveDays())).append(" days (")
-          .append(ws.fullDays).append(" Full, ")
-          .append(ws.halfDays).append(" Half, ")
-          .append(ws.absentDays).append(" Absent)\n");
+        sb.append(ctx.getString(R.string.slip_attendance,
+                FormatUtils.formatDays(ws.getEffectiveDays()),
+                ws.fullDays, ws.halfDays, ws.absentDays)).append('\n');
 
         if (Math.abs(ws.totalExtra) >= 0.005) {
             String sign = ws.totalExtra > 0 ? "+" : "";
-            sb.append("Overtime / Adj: ").append(sign).append(FormatUtils.formatRupees(ws.totalExtra)).append('\n');
+            sb.append(ctx.getString(R.string.slip_adj, sign + FormatUtils.formatRupees(ws.totalExtra))).append('\n');
         }
 
-        sb.append("Total Earned: ").append(FormatUtils.formatRupees(ws.totalEarned)).append('\n');
-        sb.append("Paid / Advances: ").append(FormatUtils.formatRupees(ws.totalPaid)).append('\n');
-        sb.append("*Balance Due: ").append(FormatUtils.formatRupees(ws.getBalanceDue())).append("*\n");
+        sb.append(ctx.getString(R.string.slip_earned, FormatUtils.formatRupees(ws.totalEarned))).append('\n');
+        sb.append(ctx.getString(R.string.slip_paid, FormatUtils.formatRupees(ws.totalPaid))).append('\n');
+        sb.append('*').append(ctx.getString(R.string.slip_due, FormatUtils.formatRupees(ws.getBalanceDue()))).append("*\n");
 
         if (payments != null && !payments.isEmpty()) {
             sb.append("----------------------------\n");
-            sb.append("Payments:\n");
+            sb.append(ctx.getString(R.string.slip_payments)).append('\n');
             int limit = Math.min(payments.size(), 10);
             for (int i = 0; i < limit; i++) {
                 PaymentRecord p = payments.get(i);
@@ -75,11 +71,11 @@ public final class WorkerSlipHelper {
                 sb.append('\n');
             }
             if (payments.size() > limit) {
-                sb.append("...and ").append(payments.size() - limit).append(" more payment(s)\n");
+                sb.append(ctx.getString(R.string.slip_more_payments, payments.size() - limit)).append('\n');
             }
         }
         sb.append("----------------------------\n");
-        sb.append("Date: ").append(DateUtils.formatShortDisplay(DateUtils.todayIso()));
+        sb.append(ctx.getString(R.string.slip_date, DateUtils.formatShortDisplay(DateUtils.todayIso())));
         return sb.toString();
     }
 
@@ -120,9 +116,9 @@ public final class WorkerSlipHelper {
         }
 
         private void prepareDetailLines() {
-            detailLines.add("SECTION:PAYMENTS & ADVANCES");
+            detailLines.add("SECTION:" + context.getString(R.string.pdf_sec_payments));
             if (payments.isEmpty()) {
-                detailLines.add("No payments or advances recorded.");
+                detailLines.add(context.getString(R.string.no_payments_recorded));
             } else {
                 for (PaymentRecord p : payments) {
                     String line = DateUtils.formatShortDisplay(p.payDate) + "   |   "
@@ -132,13 +128,14 @@ public final class WorkerSlipHelper {
                 }
             }
             detailLines.add("SPACER");
-            detailLines.add("SECTION:ATTENDANCE HISTORY");
+            detailLines.add("SECTION:" + context.getString(R.string.pdf_sec_attendance));
             if (logs.isEmpty()) {
-                detailLines.add("No attendance entries recorded.");
+                detailLines.add(context.getString(R.string.no_attendance_worker));
             } else {
                 for (AttendanceRecord r : logs) {
-                    String st = r.status == AttendanceRecord.STATUS_FULL ? "Full Day"
-                            : (r.status == AttendanceRecord.STATUS_HALF ? "Half Day" : "Absent");
+                    String st = r.status == AttendanceRecord.STATUS_FULL ? context.getString(R.string.full_day)
+                            : (r.status == AttendanceRecord.STATUS_HALF ? context.getString(R.string.half_day)
+                            : context.getString(R.string.absent));
                     String line = DateUtils.formatShortDisplay(r.workDate) + "   |   " + st
                             + "   |   " + FormatUtils.formatRupees(r.getEarnedAmount());
                     if (Math.abs(r.extraAmount) >= 0.005) {
@@ -160,7 +157,6 @@ public final class WorkerSlipHelper {
                 callback.onLayoutCancelled();
                 return;
             }
-            // Page 1 holds header + summary + ~26 detail lines; extra pages hold ~42 lines each
             int firstPageCap = 26;
             int nextPageCap = 42;
             int totalPages = 1;
@@ -237,17 +233,17 @@ public final class WorkerSlipHelper {
             accentPaint.setColor(Color.parseColor("#276342"));
             accentPaint.setStrokeWidth(2f);
 
-            c.drawText("KhetLedger — Worker Wage Slip", margin, y, titlePaint);
+            c.drawText(context.getString(R.string.slip_title), margin, y, titlePaint);
             y += 18f;
-            String taskLine = "Task: " + (task != null ? task.name : "-")
+            String taskName = (task != null ? task.name : "-")
                     + (task != null && !task.seasonNote.isEmpty() ? " (" + task.seasonNote + ")" : "");
-            c.drawText(taskLine, margin, y, subPaint);
-            c.drawText("Generated: " + DateUtils.formatShortDisplay(DateUtils.todayIso()), w - margin - 135f, y, subPaint);
+            c.drawText(context.getString(R.string.slip_task, taskName), margin, y, subPaint);
+            c.drawText(context.getString(R.string.pdf_generated, DateUtils.formatShortDisplay(DateUtils.todayIso())),
+                    w - margin - 140f, y, subPaint);
             y += 12f;
             c.drawLine(margin, y, w - margin, y, accentPaint);
             y += 20f;
 
-            // Worker box
             Paint boxBg = new Paint(Paint.ANTI_ALIAS_FLAG);
             boxBg.setColor(Color.parseColor("#EDF4F0"));
             c.drawRoundRect(margin, y, w - margin, y + 92f, 8f, 8f, boxBg);
@@ -257,16 +253,17 @@ public final class WorkerSlipHelper {
             boldPaint.setTextSize(14f);
             boldPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
 
-            c.drawText("Worker: " + ws.worker.name + "  (" + FormatUtils.formatRupees(ws.worker.dailyWage) + "/day)",
+            c.drawText(context.getString(R.string.slip_worker, ws.worker.name, FormatUtils.formatRupees(ws.worker.dailyWage)),
                     margin + 14f, y + 22f, boldPaint);
 
-            String attText = "Attendance: " + FormatUtils.formatDays(ws.getEffectiveDays()) + " days   ("
-                    + ws.fullDays + " Full  ·  " + ws.halfDays + " Half  ·  " + ws.absentDays + " Absent)";
+            String attText = context.getString(R.string.slip_attendance,
+                    FormatUtils.formatDays(ws.getEffectiveDays()),
+                    ws.fullDays, ws.halfDays, ws.absentDays);
             c.drawText(attText, margin + 14f, y + 42f, subPaint);
 
             if (Math.abs(ws.totalExtra) >= 0.005) {
                 String sign = ws.totalExtra > 0 ? "+" : "";
-                c.drawText("Overtime / Adjustments: " + sign + FormatUtils.formatRupees(ws.totalExtra),
+                c.drawText(context.getString(R.string.slip_adj, sign + FormatUtils.formatRupees(ws.totalExtra)),
                         margin + 14f, y + 58f, subPaint);
             }
 
@@ -277,9 +274,9 @@ public final class WorkerSlipHelper {
 
             float col2 = margin + 175f;
             float col3 = margin + 345f;
-            c.drawText("Earned: " + FormatUtils.formatRupees(ws.totalEarned), margin + 14f, y + 78f, boldPaint);
-            c.drawText("Paid: " + FormatUtils.formatRupees(ws.totalPaid), col2, y + 78f, boldPaint);
-            c.drawText("Balance Due: " + FormatUtils.formatRupees(ws.getBalanceDue()), col3, y + 78f, duePaint);
+            c.drawText(context.getString(R.string.earned_label) + ": " + FormatUtils.formatRupees(ws.totalEarned), margin + 14f, y + 78f, boldPaint);
+            c.drawText(context.getString(R.string.paid_label) + ": " + FormatUtils.formatRupees(ws.totalPaid), col2, y + 78f, boldPaint);
+            c.drawText(context.getString(R.string.balance_due) + ": " + FormatUtils.formatRupees(ws.getBalanceDue()), col3, y + 78f, duePaint);
 
             return y + 114f;
         }

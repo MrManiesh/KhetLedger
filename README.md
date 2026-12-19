@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/MrManiesh/KhetLedger/releases/latest">
-    <img src="https://img.shields.io/badge/Download-APK%20v1.1.0-276342?style=for-the-badge&logo=android" alt="Download APK" />
+    <img src="https://img.shields.io/badge/Download-APK%20v1.2.0-276342?style=for-the-badge&logo=android" alt="Download APK" />
   </a>
   <img src="https://img.shields.io/badge/Min%20SDK-24%20(Android%207.0)-153B27?style=for-the-badge" alt="Min SDK 24" />
   <img src="https://img.shields.io/badge/Offline-100%25%20Local-D99B38?style=for-the-badge" alt="100% Offline" />
@@ -33,6 +33,7 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 ## Features
 
 - **100% Offline & Private**: Requests zero permissions (no `INTERNET` permission). All records stay locally on your phone in SQLite (`khetledger.db`).
+- **Multi-Language Support (English & हिन्दी)**: Defaults to **English**, with an instant **Language Switcher (`EN ▾` / `हिं ▾`)** in the top-right header covering all screens, dialogs, date prefixes, and shareable wage slips.
 - **Task & Season Isolation (Active & Completed)**: Create separate field tasks with optional season notes. Workers, attendance, and wage ledgers in one task have zero overlap with any other task. Mark finished seasons as **Completed** to keep your main Tasks list tidy while retaining all history on the Dashboard.
 - **Copy Workers Across Tasks**: One-time import of worker names and basic wages from another task into a new task without linking them.
 - **Fast Daily Attendance + Overtime/Deductions**:
@@ -70,7 +71,7 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 
 ## Download & Install
 
-1. Download **`KhetLedger-v1.1.0.apk`** from the [Releases page](https://github.com/MrManiesh/KhetLedger/releases/latest).
+1. Download **`KhetLedger-v1.2.0.apk`** from the [Releases page](https://github.com/MrManiesh/KhetLedger/releases/latest).
 2. Open it from your phone's **Downloads** / **Files** app and tap **Install**.
 
 ---
@@ -93,7 +94,8 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 │   ├── drawable/                   # Adaptive icon layers, vector icons & card shapes
 │   ├── layout/                     # Activity, card, row, and dialog layouts
 │   ├── mipmap-*/                   # Launcher icons (adaptive v26 + PNG fallbacks)
-│   └── values/                     # Colors, strings, and Material Light theme
+│   ├── values/                     # English strings, colors, and Material Light theme
+│   └── values-hi/                  # Hindi (हिन्दी) localization strings
 └── src/com/khetledger/app/
     ├── db/DatabaseHelper.java      # SQLite schema, CRUD, and dashboard aggregations
     ├── model/                      # Task, Worker, Attendance, Payment & Summary models
@@ -112,4 +114,14 @@ chmod +x build.sh
 ./build.sh
 ```
 
-The signed, 4-byte-aligned APK is generated at `dist/KhetLedger-v1.1.0.apk`.
+The signed, 4-byte-aligned APK is generated at `dist/KhetLedger-v1.2.0.apk`.
+
+---
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for full release notes:
+
+- **v1.2.0**: Added **Multi-Language support (English & Hindi)** with **English as default** and a top-right language switcher (`EN ▾` / `हिं ▾`) across all screens, dialogs, and wage slips.
+- **v1.1.0**: Added **Copy Workers from Another Task**, **Shareable Worker Wage Slip (Text & PDF)**, **Active vs. Completed Tasks**, **Worker Search & Sort**, **Bulk "Settle Due" Payout**, and **Optional Overtime / Bonus / Deduction** adjustments.
+- **v1.0.0**: Initial 100% offline release with isolated field tasks, daily Full/Half/Absent attendance, `₹` wage & payment ledger, Dashboard filters, CSV export, and JSON backup/restore.

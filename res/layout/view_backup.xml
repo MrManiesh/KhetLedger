@@ -20,7 +20,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Spreadsheet Reports (CSV)"
+                android:text="@string/csv_reports_title"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -29,7 +29,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Save a complete summary of all tasks, workers, attendance days, earned wages, payments, and balances to your phone."
+                android:text="@string/csv_reports_desc"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -42,7 +42,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:text="Export All Tasks Summary (.csv)"
+                android:text="@string/export_all_csv"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -60,7 +60,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Full Local Backup &amp; Restore"
+                android:text="@string/json_backup_title"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -69,7 +69,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Back up your entire KhetLedger database into a JSON file on your device, or restore from a previous backup."
+                android:text="@string/json_backup_desc"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -82,7 +82,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:text="Save Full Backup (.json)"
+                android:text="@string/save_full_backup"
                 android:textColor="@color/emerald_dark"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -96,7 +96,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:text="Restore from Backup (.json)"
+                android:text="@string/restore_backup"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -114,7 +114,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="100% Offline &amp; Private"
+                android:text="@string/offline_private_title"
                 android:textColor="@color/emerald_forest"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -123,7 +123,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="KhetLedger works completely without internet. All records are stored locally on your device. Tip: Open any task to export a task-specific CSV with its daily attendance log."
+                android:text="@string/offline_private_desc"
                 android:textColor="@color/emerald_dark"
                 android:textSize="12sp" />
         </LinearLayout>

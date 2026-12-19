@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KhetLedger</string>
+    <string name="app_subtitle">ऑफलाइन खेत हाज़िरी और मज़दूरी</string>
+    <string name="offline_badge">ऑफलाइन</string>
+
+    <!-- Language Switcher -->
+    <string name="lang_chip">हिं ▾</string>
+    <string name="choose_language">Language / भाषा चुनें</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hindi">हिन्दी (Hindi)</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">डैशबोर्ड</string>
+    <string name="nav_tasks">काम / कार्य</string>
+    <string name="nav_backup">रिपोर्ट और बैकअप</string>
+
+    <!-- Common -->
+    <string name="currency_symbol">₹</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="save">सहेजें</string>
+    <string name="create">बनाएं</string>
+    <string name="delete">हटाएं</string>
+    <string name="remove">हटाएं</string>
+    <string name="today">आज</string>
+    <string name="today_prefix">आज · %1$s</string>
+    <string name="yesterday_prefix">कल · %1$s</string>
+    <string name="per_day_suffix">/दिन</string>
+    <string name="days_unit">दिन</string>
+    <string name="completed_label">पूर्ण</string>
+    <string name="completed_badge">पूर्ण</string>
+
+    <!-- Dashboard -->
+    <string name="task_filter">काम चुनें</string>
+    <string name="date_range">तारीख़</string>
+    <string name="all_tasks">सभी काम</string>
+    <string name="preset_all_time">पूरा समय</string>
+    <string name="preset_today">आज</string>
+    <string name="preset_last_7">पिछले 7 दिन</string>
+    <string name="preset_this_month">इस महीने</string>
+    <string name="preset_custom">तारीख़ चुनें</string>
+    <string name="from_date">से: %1$s</string>
+    <string name="to_date">तक: %1$s</string>
+    <string name="total_field_expense">खेत का कुल खर्च</string>
+    <string name="paid_advances">दिया गया / एडवांस</string>
+    <string name="balance_due">बाकी रकम</string>
+    <string name="workers_worked">मज़दूर जिन्होंने काम किया</string>
+    <string name="total_work_days">कुल कार्य-दिन</string>
+    <string name="task_breakdown">काम के अनुसार विवरण</string>
+    <string name="plus_new_task">+ नया काम</string>
+    <string name="create_first_task">पहला काम बनाएं</string>
+    <string name="dash_task_sub">%1$d/%2$d मज़दूरों ने काम किया · %3$s दिन</string>
+    <string name="due_prefix">बाकी: %1$s</string>
+
+    <!-- Tasks List -->
+    <string name="field_tasks_seasons">खेत के काम और सीज़न</string>
+    <string name="tasks_isolation_desc">हर काम में मज़दूर, हाज़िरी और मज़दूरी का हिसाब अलग-अलग रहता है।</string>
+    <string name="active_tab_fmt">चालू (%1$d)</string>
+    <string name="completed_tab_fmt">पूर्ण (%1$d)</string>
+    <string name="new_task">नया काम</string>
+    <string name="no_tasks_title">अभी कोई काम नहीं है</string>
+    <string name="no_tasks_desc">मज़दूर जोड़ने और रोज़ की हाज़िरी लगाने के लिए "फसल कटाई" जैसा काम बनाएं।</string>
+    <string name="no_completed_title">कोई पूर्ण काम नहीं</string>
+    <string name="no_completed_desc">जो काम पूरे हो जाएं उन्हें "पूर्ण" चिह्नित करने पर वे यहाँ दिखेंगे, और डैशबोर्ड में हिसाब सुरक्षित रहेगा।</string>
+    <string name="task_meta_fmt">%1$d मज़दूर · %2$s कुल दिन</string>
+    <string name="expense_label">कुल खर्च</string>
+    <string name="paid_label">भुगतान</string>
+    <string name="due_label">बाकी</string>
+    <string name="earned_label">कमाई</string>
+    <string name="edit_task">काम बदलें</string>
+    <string name="move_to_active">चालू में भेजें</string>
+    <string name="mark_completed">पूर्ण चिह्नित करें</string>
+    <string name="delete_task">काम हटाएं</string>
+    <string name="moved_to_active">चालू कामों में भेजा गया।</string>
+    <string name="marked_completed">काम पूर्ण चिह्नित किया गया।</string>
+    <string name="new_field_task">नया खेत का काम</string>
+    <string name="edit_field_task">काम संपादित करें</string>
+    <string name="task_name_label">काम का नाम *</string>
+    <string name="task_name_hint">जैसे: फसल कटाई</string>
+    <string name="task_season_label">सीज़न / नोट (वैकल्पिक)</string>
+    <string name="task_season_hint">जैसे: रबी 2026</string>
+    <string name="err_enter_task_name">काम का नाम लिखें</string>
+    <string name="delete_task_title">"%1$s" हटाएं?</string>
+    <string name="delete_task_msg">इससे यह काम और इसके सभी मज़दूर, हाज़िरी व भुगतान का रिकॉर्ड हमेशा के लिए हट जाएगा।</string>
+
+    <!-- Backup & Export -->
+    <string name="csv_reports_title">स्प्रेडशीट रिपोर्ट (CSV)</string>
+    <string name="csv_reports_desc">सभी काम, मज़दूर, हाज़िरी दिन, मज़दूरी, भुगतान और बाकी हिसाब की पूरी रिपोर्ट फोन में सेव करें।</string>
+    <string name="export_all_csv">सभी कामों की रिपोर्ट सेव करें (.csv)</string>
+    <string name="json_backup_title">पूरा लोकल बैकअप और रीस्टोर</string>
+    <string name="json_backup_desc">KhetLedger का पूरा डेटाबेस JSON फ़ाइल में सेव करें, या पुराने बैकअप से वापस लाएं।</string>
+    <string name="save_full_backup">पूरा बैकअप सेव करें (.json)</string>
+    <string name="restore_backup">बैकअप से रीस्टोर करें (.json)</string>
+    <string name="restore_title">बैकअप रीस्टोर करें?</string>
+    <string name="restore_msg">बैकअप रीस्टोर करने से इस फोन का मौजूदा सारा डेटा (काम, मज़दूर, हाज़िरी और भुगतान) बदल जाएगा। आगे बढ़ें?</string>
+    <string name="choose_file">फ़ाइल चुनें</string>
+    <string name="offline_private_title">100% ऑफलाइन और सुरक्षित</string>
+    <string name="offline_private_desc">KhetLedger बिना इंटरनेट के चलता है। सारा डेटा आपके फोन में ही रहता है। सुझाव: किसी एक काम की रोज़ की हाज़िरी CSV निकालने के लिए उस काम को खोलें।</string>
+    <string name="csv_saved">CSV रिपोर्ट सेव हो गई।</string>
+    <string name="backup_saved">बैकअप सेव हो गया।</string>
+    <string name="backup_restored">बैकअप सफलतापूर्वक रीस्टोर हो गया।</string>
+    <string name="op_failed">त्रुटि हुई: %1$s</string>
+
+    <!-- Task Detail -->
+    <string name="workers_days_label">मज़दूर / दिन</string>
+    <string name="tab_daily_attendance">रोज़ की हाज़िरी</string>
+    <string name="tab_workers_wages">मज़दूर और हिसाब</string>
+    <string name="search_worker_hint">मज़दूर खोजें...</string>
+    <string name="sort_name">क्रम: नाम (A-Z)</string>
+    <string name="sort_highest_due">क्रम: सबसे ज़्यादा बाकी</string>
+    <string name="sort_most_days">क्रम: सबसे ज़्यादा दिन</string>
+    <string name="all_full">सब पूरा दिन</string>
+    <string name="day_stats_fmt">पूरा: %1$d · आधा: %2$d · गैरहाज़िर: %3$d · आज: %4$s</string>
+    <string name="full_day">पूरा दिन</string>
+    <string name="half_day">आधा दिन</string>
+    <string name="absent">गैरहाज़िर</string>
+    <string name="not_marked">लगाई नहीं</string>
+    <string name="absent_zero">₹0 (गैरहाज़िर)</string>
+    <string name="adj_chip">± जोड़/कट</string>
+    <string name="no_workers_title">इस काम में कोई मज़दूर नहीं</string>
+    <string name="no_workers_desc">हाज़िरी लगाने के लिए मज़दूर का नाम और रोज़ की मज़दूरी जोड़ें।</string>
+    <string name="no_matching_workers">कोई मज़दूर नहीं मिला</string>
+    <string name="no_matching_workers_desc">"%1$s" नाम का कोई मज़दूर नहीं मिला।</string>
+    <string name="copy_workers_from_other">दूसरे काम से मज़दूर कॉपी करें</string>
+    <string name="copy_from_task">दूसरे काम से लाएं</string>
+    <string name="settle_due_bulk">एक साथ हिसाब चुकता करें</string>
+    <string name="add_worker">मज़दूर जोड़ें</string>
+    <string name="basic_wage_fmt">तय मज़दूरी: %1$s/दिन</string>
+    <string name="days_badge_fmt">%1$s दिन</string>
+    <string name="ledger_breakdown_fmt">पूरा: %1$d · आधा: %2$d · गैरहाज़िर: %3$d</string>
+    <string name="ledger_adj_fmt"> · जोड़/कट: %1$s</string>
+    <string name="quick_pay_btn">+ भुगतान / एडवांस</string>
+    <string name="details_edit_btn">विवरण और संपादन</string>
+    <string name="mark_task_completed">काम पूर्ण चिह्नित करें</string>
+    <string name="move_to_active_tasks">चालू कामों में भेजें</string>
+    <string name="mark_all_full_title">सबको पूरा दिन लगाएं?</string>
+    <string name="mark_all_full_msg">%2$s के लिए सभी %1$d मज़दूरों को पूरा दिन लगाएं?</string>
+    <string name="mark_all_full_btn">सब पूरा दिन</string>
+    <string name="clear_day_btn">आज का साफ करें</string>
+    <string name="add_workers_first">पहले मज़दूर जोड़ें।</string>
+    <string name="no_other_tasks_copy">मज़दूरों वाला कोई दूसरा काम नहीं मिला।</string>
+    <string name="copy_workers_title">किस काम से मज़दूर कॉपी करें</string>
+    <string name="task_workers_count">%1$s (%2$d मज़दूर)</string>
+    <string name="already_in_task"> (पहले से जुड़ा है)</string>
+    <string name="select_workers_from">%1$s से मज़दूर चुनें</string>
+    <string name="copy_selected">चुने हुए कॉपी करें</string>
+    <string name="no_workers_selected">कोई मज़दूर नहीं चुना गया।</string>
+    <string name="copied_workers_toast">%1$d मज़दूर "%2$s" में कॉपी हो गए।</string>
+    <string name="all_workers_settled">सभी मज़दूरों का हिसाब पहले से पूरा है।</string>
+    <string name="settle_due_title">बाकी हिसाब चुकता करें</string>
+    <string name="record_payout">भुगतान दर्ज करें</string>
+    <string name="select_one_worker">कम से कम एक मज़दूर चुनें।</string>
+    <string name="bulk_total_fmt">कुल भुगतान: %1$s (%2$d मज़दूर)</string>
+    <string name="bulk_worker_due_fmt">%1$s  —  बाकी: %2$s</string>
+    <string name="settled_toast">%2$d मज़दूरों के लिए %1$s का भुगतान दर्ज हुआ।</string>
+    <string name="settlement_default">हिसाब चुकता</string>
+    <string name="settlement_note_hint">नोट (हिसाब चुकता)</string>
+    <string name="add_worker_to">%1$s में मज़दूर जोड़ें</string>
+    <string name="worker_name_label">मज़दूर का नाम *</string>
+    <string name="worker_name_hint">जैसे: रमेश</string>
+    <string name="worker_wage_label">रोज़ की तय मज़दूरी (₹) *</string>
+    <string name="worker_wage_hint">जैसे: 450</string>
+    <string name="update_past_wages">नई मज़दूरी पुरानी हाज़िरी पर भी लागू करें</string>
+    <string name="err_enter_worker_name">मज़दूर का नाम लिखें</string>
+    <string name="err_enter_valid_wage">सही मज़दूरी लिखें</string>
+    <string name="pay_advance_title">भुगतान / एडवांस: %1$s</string>
+    <string name="task_csv_exported">काम की CSV रिपोर्ट सेव हो गई।</string>
+    <string name="export_failed">रिपोर्ट सेव नहीं हो सकी: %1$s</string>
+
+    <!-- Day Adjustment Dialog -->
+    <string name="attendance_status">हाज़िरी की स्थिति</string>
+    <string name="adjustment_type">बदलाव का प्रकार</string>
+    <string name="overtime_bonus">ओवरटाइम / बोनस (+)</string>
+    <string name="deduction">कटौती (-)</string>
+    <string name="extra_amount_label">अतिरिक्त राशि (₹) — हटाने के लिए 0 लिखें</string>
+    <string name="extra_amount_hint">जैसे: 100</string>
+    <string name="reason_note_label">कारण / नोट (वैकल्पिक)</string>
+    <string name="reason_note_hint">जैसे: 2 घंटे ओवरटाइम / कटौती</string>
+    <string name="err_valid_amount">सही रकम लिखें</string>
+
+    <!-- Payment Dialog -->
+    <string name="pay_amount_label">भुगतान / एडवांस राशि (₹) *</string>
+    <string name="pay_amount_hint">जैसे: 500</string>
+    <string name="pay_date_label">भुगतान की तारीख़</string>
+    <string name="pay_note_label">नोट (वैकल्पिक)</string>
+    <string name="pay_note_hint">जैसे: एडवांस / साप्ताहिक भुगतान</string>
+    <string name="save_payment">भुगतान सहेजें</string>
+    <string name="err_amount_gt_zero">0 से ज़्यादा रकम लिखें</string>
+    <string name="payment_recorded">भुगतान दर्ज हो गया।</string>
+
+    <!-- Worker Detail -->
+    <string name="share_slip">पर्ची भेजें</string>
+    <string name="payments_advances_header">भुगतान और एडवांस</string>
+    <string name="no_payments_recorded">अभी कोई भुगतान या एडवांस दर्ज नहीं है।</string>
+    <string name="attendance_history_header">हाज़िरी का इतिहास (बदलने के लिए टैप करें)</string>
+    <string name="no_attendance_worker">इस मज़दूर की अभी कोई हाज़िरी नहीं लगी है।</string>
+    <string name="worker_days_summary_fmt">%1$s कुल दिन (%2$d पूरा · %3$d आधा · %4$d गैरहाज़िर)</string>
+    <string name="includes_adj_fmt">ओवरटाइम / कटौती सहित: %1$s</string>
+    <string name="share_slip_title">मज़दूरी पर्ची साझा करें</string>
+    <string name="share_as_text">टेक्स्ट भेजें (WhatsApp / SMS)</string>
+    <string name="print_save_pdf">प्रिंट / PDF सेव करें</string>
+    <string name="wage_slip_subject">मज़दूरी पर्ची - %1$s</string>
+    <string name="delete_payment_title">भुगतान हटाएं?</string>
+    <string name="delete_payment_msg">%2$s का %1$s भुगतान हटाएं?</string>
+    <string name="remove_att_title">हाज़िरी हटाएं?</string>
+    <string name="remove_att_msg">%1$s की हाज़िरी हटाएं?</string>
+    <string name="earned_rate_fmt">कमाई: %1$s (दर: %2$s)</string>
+    <string name="earned_base_fmt">कमाई: %1$s (मूल %2$s %3$s)</string>
+    <string name="edit_date_title">%1$s संपादित करें</string>
+    <string name="record_payment_title">भुगतान / एडवांस दर्ज करें</string>
+    <string name="edit_worker_title">मज़दूर संपादित करें</string>
+    <string name="delete_worker_title">"%1$s" को हटाएं?</string>
+    <string name="delete_worker_msg">इससे इस काम से यह मज़दूर और इसके सारे हाज़िरी व भुगतान के रिकॉर्ड हट जाएंगे।</string>
+
+    <!-- Shareable Slip Text & PDF -->
+    <string name="slip_title">KhetLedger — मज़दूरी पर्ची</string>
+    <string name="slip_task">काम: %1$s</string>
+    <string name="slip_worker">मज़दूर: %1$s (%2$s/दिन)</string>
+    <string name="slip_attendance">हाज़िरी: %1$s दिन (%2$d पूरा, %3$d आधा, %4$d गैरहाज़िर)</string>
+    <string name="slip_adj">ओवरटाइम / कटौती: %1$s</string>
+    <string name="slip_earned">कुल कमाई: %1$s</string>
+    <string name="slip_paid">भुगतान / एडवांस: %1$s</string>
+    <string name="slip_due">बाकी रकम: %1$s</string>
+    <string name="slip_payments">भुगतान विवरण:</string>
+    <string name="slip_more_payments">...और %1$d अन्य भुगतान</string>
+    <string name="slip_date">तारीख़: %1$s</string>
+    <string name="pdf_generated">तारीख़: %1$s</string>
+    <string name="pdf_sec_payments">भुगतान और एडवांस</string>
+    <string name="pdf_sec_attendance">हाज़िरी का इतिहास</string>
+</resources>

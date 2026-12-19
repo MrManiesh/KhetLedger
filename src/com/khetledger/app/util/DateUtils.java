@@ -1,5 +1,9 @@
 package com.khetledger.app.util;
 
+import android.content.Context;
+
+import com.khetledger.app.R;
+
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -47,11 +51,23 @@ public final class DateUtils {
         return formatIso(cal.getTime());
     }
 
+    public static String formatDisplay(Context ctx, String isoDate) {
+        String today = todayIso();
+        String yesterday = shiftDays(today, -1);
+        String pretty = formatShortDisplay(isoDate);
+        if (isoDate.equals(today)) {
+            return ctx.getString(R.string.today_prefix, pretty);
+        }
+        if (isoDate.equals(yesterday)) {
+            return ctx.getString(R.string.yesterday_prefix, pretty);
+        }
+        return pretty;
+    }
+
     public static String formatDisplay(String isoDate) {
         String today = todayIso();
         String yesterday = shiftDays(today, -1);
-        SimpleDateFormat sdf = new SimpleDateFormat(DISPLAY_PATTERN, Locale.US);
-        String pretty = sdf.format(parseIso(isoDate));
+        String pretty = formatShortDisplay(isoDate);
         if (isoDate.equals(today)) {
             return "Today · " + pretty;
         }

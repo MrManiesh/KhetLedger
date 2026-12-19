@@ -43,11 +43,11 @@
             android:layout_marginLeft="6dp"
             android:layout_weight="1.2"
             android:background="@drawable/bg_input"
-            android:hint="Note (Settlement)"
+            android:hint="@string/settlement_note_hint"
             android:inputType="textCapSentences"
             android:paddingLeft="10dp"
             android:paddingRight="10dp"
-            android:text="Settlement"
+            android:text="@string/settlement_default"
             android:textColor="@color/text_primary"
             android:textSize="13sp" />
     </LinearLayout>

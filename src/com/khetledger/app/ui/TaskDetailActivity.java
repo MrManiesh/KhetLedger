@@ -2,6 +2,7 @@ package com.khetledger.app.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -30,10 +31,10 @@ import com.khetledger.app.model.WorkerSummary;
 import com.khetledger.app.util.DateUtils;
 import com.khetledger.app.util.ExportImportUtils;
 import com.khetledger.app.util.FormatUtils;
+import com.khetledger.app.util.LocaleHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -83,6 +84,11 @@ public class TaskDetailActivity extends Activity {
     // Workers ledger views
     private TextView tvLedgerEmptyTitle, tvLedgerEmptyDesc;
     private LinearLayout ledgerEmptyState, workersLedgerContainer;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -151,7 +157,6 @@ public class TaskDetailActivity extends Activity {
         tabAttendance.setOnClickListener(v -> switchSubTab(SUBTAB_ATTENDANCE));
         tabWorkersLedger.setOnClickListener(v -> switchSubTab(SUBTAB_LEDGER));
 
-        // Search & Sort
         etWorkerSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -169,7 +174,11 @@ public class TaskDetailActivity extends Activity {
 
         btnClearSearch.setOnClickListener(v -> etWorkerSearch.setText(""));
 
-        String[] sortOptions = new String[]{"Sort: Name (A-Z)", "Sort: Highest Due", "Sort: Most Days"};
+        String[] sortOptions = new String[]{
+                getString(R.string.sort_name),
+                getString(R.string.sort_highest_due),
+                getString(R.string.sort_most_days)
+        };
         ArrayAdapter<String> sortAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, sortOptions);
         sortAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spWorkerSort.setAdapter(sortAdapter);
@@ -207,9 +216,9 @@ public class TaskDetailActivity extends Activity {
 
     private void showTaskDetailMenu(View anchor) {
         PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add(0, 1, 0, "Edit Task");
-        popup.getMenu().add(0, 2, 1, "Copy Workers from Another Task");
-        popup.getMenu().add(0, 3, 2, currentTask.isArchived ? "Move to Active Tasks" : "Mark Task Completed");
+        popup.getMenu().add(0, 1, 0, R.string.edit_task);
+        popup.getMenu().add(0, 2, 1, R.string.copy_workers_from_other);
+        popup.getMenu().add(0, 3, 2, currentTask.isArchived ? R.string.move_to_active_tasks : R.string.mark_task_completed);
         popup.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == 1) {
@@ -221,7 +230,7 @@ public class TaskDetailActivity extends Activity {
                 db.setTaskArchived(taskId, nextArchived);
                 currentTask = db.getTaskById(taskId);
                 refreshHeaderAndTotals();
-                Toast.makeText(this, nextArchived ? "Task marked Completed." : "Task moved to Active.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, nextArchived ? R.string.marked_completed : R.string.moved_to_active, Toast.LENGTH_SHORT).show();
             }
             return true;
         });
@@ -265,7 +274,8 @@ public class TaskDetailActivity extends Activity {
         tvTaskName.setText(currentTask.name);
         String seasonText = currentTask.seasonNote;
         if (currentTask.isArchived) {
-            seasonText = seasonText.isEmpty() ? "Completed" : seasonText + " · Completed";
+            String done = getString(R.string.completed_label);
+            seasonText = seasonText.isEmpty() ? done : seasonText + " · " + done;
         }
         if (seasonText.isEmpty()) {
             tvTaskSeason.setVisibility(View.GONE);
@@ -278,7 +288,7 @@ public class TaskDetailActivity extends Activity {
         tvExpense.setText(FormatUtils.formatRupees(ts.totalExpense));
         tvPaid.setText(FormatUtils.formatRupees(ts.totalPaid));
         tvDue.setText(FormatUtils.formatRupees(ts.getBalanceDue()));
-        tvWorkersDays.setText(ts.totalWorkers + " · " + FormatUtils.formatDays(ts.totalEffectiveDays) + "d");
+        tvWorkersDays.setText(ts.totalWorkers + " · " + FormatUtils.formatDays(ts.totalEffectiveDays));
     }
 
     private List<WorkerSummary> getFilteredAndSortedSummaries() {
@@ -303,7 +313,7 @@ public class TaskDetailActivity extends Activity {
     }
 
     private void renderAttendanceList() {
-        tvSelectedDate.setText(DateUtils.formatDisplay(selectedDate));
+        tvSelectedDate.setText(DateUtils.formatDisplay(this, selectedDate));
 
         List<Worker> allWorkers = db.getWorkersForTask(taskId);
         List<WorkerSummary> visibleSummaries = getFilteredAndSortedSummaries();
@@ -315,13 +325,13 @@ public class TaskDetailActivity extends Activity {
             tvAttEmptyTitle.setText(R.string.no_workers_title);
             tvAttEmptyDesc.setText(R.string.no_workers_desc);
             findViewById(R.id.btnAttEmptyCopy).setVisibility(View.VISIBLE);
-            tvDayStats.setText("Full: 0 · Half: 0 · Day: ₹0");
+            tvDayStats.setText(getString(R.string.day_stats_fmt, 0, 0, 0, FormatUtils.formatRupees(0)));
             return;
         }
         if (visibleSummaries.isEmpty()) {
             attEmptyState.setVisibility(View.VISIBLE);
-            tvAttEmptyTitle.setText("No Matching Workers");
-            tvAttEmptyDesc.setText("No workers match \"" + etWorkerSearch.getText().toString().trim() + "\".");
+            tvAttEmptyTitle.setText(R.string.no_matching_workers);
+            tvAttEmptyDesc.setText(getString(R.string.no_matching_workers_desc, etWorkerSearch.getText().toString().trim()));
             findViewById(R.id.btnAttEmptyCopy).setVisibility(View.GONE);
             updateDayStatsText(attMap);
             return;
@@ -341,7 +351,7 @@ public class TaskDetailActivity extends Activity {
             final TextView btnAbsent = row.findViewById(R.id.btnAttAbsent);
 
             tvName.setText(w.name);
-            tvWage.setText(FormatUtils.formatRupees(w.dailyWage) + "/day");
+            tvWage.setText(FormatUtils.formatRupees(w.dailyWage) + getString(R.string.per_day_suffix));
 
             AttendanceRecord currentRec = attMap.get(w.id);
             applyAttendanceRowStyle(currentRec, tvEarned, tvAdjChip, btnFull, btnHalf, btnAbsent);
@@ -385,7 +395,7 @@ public class TaskDetailActivity extends Activity {
                                          TextView btnFull, TextView btnHalf, TextView btnAbsent) {
         Integer status = rec == null ? null : rec.status;
         if (rec == null) {
-            tvEarned.setText("Not marked");
+            tvEarned.setText(R.string.not_marked);
             tvEarned.setTextColor(getColor(R.color.text_muted));
         } else if (rec.status == AttendanceRecord.STATUS_FULL) {
             tvEarned.setText(FormatUtils.formatRupees(rec.getEarnedAmount()));
@@ -396,7 +406,7 @@ public class TaskDetailActivity extends Activity {
         } else {
             String absText = Math.abs(rec.extraAmount) >= 0.005
                     ? FormatUtils.formatRupees(rec.getEarnedAmount())
-                    : "₹0 (Absent)";
+                    : getString(R.string.absent_zero);
             tvEarned.setText(absText);
             tvEarned.setTextColor(getColor(R.color.red_text));
         }
@@ -412,7 +422,7 @@ public class TaskDetailActivity extends Activity {
                 tvAdjChip.setTextColor(getColor(R.color.red_text));
             }
         } else {
-            tvAdjChip.setText("± Adj");
+            tvAdjChip.setText(R.string.adj_chip);
             tvAdjChip.setBackground(UiHelper.makeRoundedRect(this, getColor(R.color.bg_input), getColor(R.color.border_subtle), 8));
             tvAdjChip.setTextColor(getColor(R.color.text_muted));
         }
@@ -461,8 +471,8 @@ public class TaskDetailActivity extends Activity {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(worker.name + " · " + DateUtils.formatShortDisplay(selectedDate))
                 .setView(view)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.save, null)
+                .setNegativeButton(R.string.cancel, null)
                 .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -473,7 +483,7 @@ public class TaskDetailActivity extends Activity {
                     absAmt = Double.parseDouble(amtStr);
                     if (absAmt < 0) throw new NumberFormatException();
                 } catch (NumberFormatException e) {
-                    etAmount.setError("Enter valid amount");
+                    etAmount.setError(getString(R.string.err_valid_amount));
                     return;
                 }
             }
@@ -499,28 +509,27 @@ public class TaskDetailActivity extends Activity {
             else absent++;
             dayExpense += r.getEarnedAmount();
         }
-        tvDayStats.setText("Full: " + full + " · Half: " + half + " · Absent: " + absent
-                + " · Day: " + FormatUtils.formatRupees(dayExpense));
+        tvDayStats.setText(getString(R.string.day_stats_fmt, full, half, absent, FormatUtils.formatRupees(dayExpense)));
     }
 
     private void handleMarkAllFull() {
         List<Worker> workers = db.getWorkersForTask(taskId);
         if (workers.isEmpty()) {
-            Toast.makeText(this, "Add workers first.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.add_workers_first, Toast.LENGTH_SHORT).show();
             return;
         }
         new AlertDialog.Builder(this)
-                .setTitle("Mark All Full Day?")
-                .setMessage("Mark all " + workers.size() + " workers as Full Day for " + DateUtils.formatDisplay(selectedDate) + "?")
-                .setPositiveButton("Mark All Full", (d, w) -> {
+                .setTitle(R.string.mark_all_full_title)
+                .setMessage(getString(R.string.mark_all_full_msg, workers.size(), DateUtils.formatDisplay(this, selectedDate)))
+                .setPositiveButton(R.string.mark_all_full_btn, (d, w) -> {
                     db.markAllWorkersForDate(taskId, selectedDate, AttendanceRecord.STATUS_FULL);
                     refreshAll();
                 })
-                .setNegativeButton("Clear Day", (d, w) -> {
+                .setNegativeButton(R.string.clear_day_btn, (d, w) -> {
                     db.clearAllForDate(taskId, selectedDate);
                     refreshAll();
                 })
-                .setNeutralButton("Cancel", null)
+                .setNeutralButton(R.string.cancel, null)
                 .show();
     }
 
@@ -537,8 +546,8 @@ public class TaskDetailActivity extends Activity {
         }
         if (summaries.isEmpty()) {
             ledgerEmptyState.setVisibility(View.VISIBLE);
-            tvLedgerEmptyTitle.setText("No Matching Workers");
-            tvLedgerEmptyDesc.setText("No workers match \"" + etWorkerSearch.getText().toString().trim() + "\".");
+            tvLedgerEmptyTitle.setText(R.string.no_matching_workers);
+            tvLedgerEmptyDesc.setText(getString(R.string.no_matching_workers_desc, etWorkerSearch.getText().toString().trim()));
             return;
         }
         ledgerEmptyState.setVisibility(View.GONE);
@@ -555,12 +564,12 @@ public class TaskDetailActivity extends Activity {
             TextView tvDue = card.findViewById(R.id.tvLedgerDue);
 
             tvName.setText(ws.worker.name);
-            tvWage.setText("Basic Wage: " + FormatUtils.formatRupees(ws.worker.dailyWage) + "/day");
-            tvDays.setText(FormatUtils.formatDays(ws.getEffectiveDays()) + " days");
-            String breakdown = "Full: " + ws.fullDays + " · Half: " + ws.halfDays + " · Absent: " + ws.absentDays;
+            tvWage.setText(getString(R.string.basic_wage_fmt, FormatUtils.formatRupees(ws.worker.dailyWage)));
+            tvDays.setText(getString(R.string.days_badge_fmt, FormatUtils.formatDays(ws.getEffectiveDays())));
+            String breakdown = getString(R.string.ledger_breakdown_fmt, ws.fullDays, ws.halfDays, ws.absentDays);
             if (Math.abs(ws.totalExtra) >= 0.005) {
                 String sign = ws.totalExtra > 0 ? "+" : "";
-                breakdown += " · Adj: " + sign + FormatUtils.formatRupees(ws.totalExtra);
+                breakdown += getString(R.string.ledger_adj_fmt, sign + FormatUtils.formatRupees(ws.totalExtra));
             }
             tvBreakdown.setText(breakdown);
             tvEarned.setText(FormatUtils.formatRupees(ws.totalEarned));
@@ -586,22 +595,22 @@ public class TaskDetailActivity extends Activity {
             List<Worker> wList = db.getWorkersForTask(t.id);
             if (!wList.isEmpty()) {
                 sourceTasks.add(t);
-                String label = t.name + " (" + wList.size() + " workers)";
+                String label = getString(R.string.task_workers_count, t.name, wList.size());
                 if (!t.seasonNote.isEmpty()) label += " · " + t.seasonNote;
                 taskLabels.add(label);
             }
         }
 
         if (sourceTasks.isEmpty()) {
-            Toast.makeText(this, "No other tasks with workers found.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.no_other_tasks_copy, Toast.LENGTH_SHORT).show();
             return;
         }
 
         new AlertDialog.Builder(this)
-                .setTitle("Copy Workers From Task")
+                .setTitle(R.string.copy_workers_title)
                 .setItems(taskLabels.toArray(new String[0]), (dialog, which) ->
                         showPickWorkersToCopyDialog(sourceTasks.get(which)))
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -618,28 +627,28 @@ public class TaskDetailActivity extends Activity {
         for (int i = 0; i < sourceWorkers.size(); i++) {
             Worker w = sourceWorkers.get(i);
             boolean dup = existingNames.contains(w.name.trim().toLowerCase(Locale.US));
-            labels[i] = w.name + " · " + FormatUtils.formatRupees(w.dailyWage) + "/day"
-                    + (dup ? " (already in task)" : "");
+            labels[i] = w.name + " · " + FormatUtils.formatRupees(w.dailyWage) + getString(R.string.per_day_suffix)
+                    + (dup ? getString(R.string.already_in_task) : "");
             checked[i] = !dup;
         }
 
         new AlertDialog.Builder(this)
-                .setTitle("Select Workers from " + sourceTask.name)
+                .setTitle(getString(R.string.select_workers_from, sourceTask.name))
                 .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton("Copy Selected", (dialog, which) -> {
+                .setPositiveButton(R.string.copy_selected, (dialog, which) -> {
                     List<Worker> toCopy = new ArrayList<>();
                     for (int i = 0; i < sourceWorkers.size(); i++) {
                         if (checked[i]) toCopy.add(sourceWorkers.get(i));
                     }
                     if (toCopy.isEmpty()) {
-                        Toast.makeText(this, "No workers selected.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, R.string.no_workers_selected, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     int copied = db.copyWorkersToTask(taskId, toCopy);
-                    Toast.makeText(this, "Copied " + copied + " worker(s) into " + currentTask.name + ".", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.copied_workers_toast, copied, currentTask.name), Toast.LENGTH_SHORT).show();
                     refreshAll();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -654,7 +663,7 @@ public class TaskDetailActivity extends Activity {
             }
         }
         if (dueWorkers.isEmpty()) {
-            Toast.makeText(this, "All workers are already settled.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.all_workers_settled, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -683,7 +692,7 @@ public class TaskDetailActivity extends Activity {
                     cnt++;
                 }
             }
-            tvTotal.setText("Total Payout: " + FormatUtils.formatRupees(total) + " (" + cnt + " workers)");
+            tvTotal.setText(getString(R.string.bulk_total_fmt, FormatUtils.formatRupees(total), cnt));
         };
 
         for (int i = 0; i < dueWorkers.size(); i++) {
@@ -691,7 +700,7 @@ public class TaskDetailActivity extends Activity {
             WorkerSummary ws = dueWorkers.get(i);
             CheckBox cb = new CheckBox(this);
             cb.setChecked(true);
-            cb.setText(ws.worker.name + "  —  Due: " + FormatUtils.formatRupees(ws.getBalanceDue()));
+            cb.setText(getString(R.string.bulk_worker_due_fmt, ws.worker.name, FormatUtils.formatRupees(ws.getBalanceDue())));
             cb.setTextSize(14f);
             cb.setPadding(4, 10, 4, 10);
             cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -703,10 +712,10 @@ public class TaskDetailActivity extends Activity {
         updateTotal.run();
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Settle Due Balances")
+                .setTitle(R.string.settle_due_title)
                 .setView(view)
-                .setPositiveButton("Record Payout", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.record_payout, null)
+                .setNegativeButton(R.string.cancel, null)
                 .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -715,14 +724,14 @@ public class TaskDetailActivity extends Activity {
                 if (selected[i]) chosen.add(dueWorkers.get(i));
             }
             if (chosen.isEmpty()) {
-                Toast.makeText(this, "Select at least one worker.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.select_one_worker, Toast.LENGTH_SHORT).show();
                 return;
             }
             String note = etNote.getText().toString().trim();
             double paidTotal = db.insertBulkPayments(taskId, pickedDate[0], chosen, note);
             dialog.dismiss();
             refreshAll();
-            Toast.makeText(this, "Settled " + FormatUtils.formatRupees(paidTotal) + " for " + chosen.size() + " worker(s).", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.settled_toast, FormatUtils.formatRupees(paidTotal), chosen.size()), Toast.LENGTH_LONG).show();
         }));
         dialog.show();
     }
@@ -739,17 +748,17 @@ public class TaskDetailActivity extends Activity {
         EditText etWage = view.findViewById(R.id.etWorkerWage);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Add Worker to " + currentTask.name)
+                .setTitle(getString(R.string.add_worker_to, currentTask.name))
                 .setView(view)
-                .setPositiveButton("Add Worker", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.add_worker, null)
+                .setNegativeButton(R.string.cancel, null)
                 .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
             String wageStr = etWage.getText().toString().trim();
             if (name.isEmpty()) {
-                etName.setError("Enter worker name");
+                etName.setError(getString(R.string.err_enter_worker_name));
                 return;
             }
             double wage;
@@ -757,7 +766,7 @@ public class TaskDetailActivity extends Activity {
                 wage = Double.parseDouble(wageStr);
                 if (wage < 0) throw new NumberFormatException();
             } catch (NumberFormatException e) {
-                etWage.setError("Enter valid daily wage");
+                etWage.setError(getString(R.string.err_enter_valid_wage));
                 return;
             }
             db.insertWorker(taskId, name, wage);
@@ -778,17 +787,17 @@ public class TaskDetailActivity extends Activity {
         }
 
         final String[] pickedDate = new String[]{DateUtils.todayIso()};
-        tvDate.setText(DateUtils.formatDisplay(pickedDate[0]));
+        tvDate.setText(DateUtils.formatDisplay(this, pickedDate[0]));
         tvDate.setOnClickListener(v -> UiHelper.showDatePicker(this, pickedDate[0], iso -> {
             pickedDate[0] = iso;
-            tvDate.setText(DateUtils.formatDisplay(iso));
+            tvDate.setText(DateUtils.formatDisplay(this, iso));
         }));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Pay / Advance: " + ws.worker.name)
+                .setTitle(getString(R.string.pay_advance_title, ws.worker.name))
                 .setView(view)
-                .setPositiveButton("Save Payment", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.save_payment, null)
+                .setNegativeButton(R.string.cancel, null)
                 .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -798,14 +807,14 @@ public class TaskDetailActivity extends Activity {
                 amount = Double.parseDouble(amtStr);
                 if (amount <= 0) throw new NumberFormatException();
             } catch (NumberFormatException e) {
-                etAmount.setError("Enter amount > 0");
+                etAmount.setError(getString(R.string.err_amount_gt_zero));
                 return;
             }
             String note = etNote.getText().toString().trim();
             db.insertPayment(taskId, ws.worker.id, pickedDate[0], amount, note);
             dialog.dismiss();
             refreshAll();
-            Toast.makeText(this, "Payment recorded.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.payment_recorded, Toast.LENGTH_SHORT).show();
         }));
         dialog.show();
     }
@@ -818,17 +827,17 @@ public class TaskDetailActivity extends Activity {
         etSeason.setText(currentTask.seasonNote);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Edit Task")
+                .setTitle(R.string.edit_task)
                 .setView(view)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.save, null)
+                .setNegativeButton(R.string.cancel, null)
                 .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
             String season = etSeason.getText().toString().trim();
             if (name.isEmpty()) {
-                etName.setError("Enter a task name");
+                etName.setError(getString(R.string.err_enter_task_name));
                 return;
             }
             db.updateTask(taskId, name, season);
@@ -857,9 +866,9 @@ public class TaskDetailActivity extends Activity {
             try {
                 String csv = ExportImportUtils.buildTaskDetailCsv(db, taskId);
                 ExportImportUtils.writeTextToUri(getContentResolver(), uri, csv);
-                Toast.makeText(this, "Task CSV exported.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.task_csv_exported, Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
-                Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.export_failed, e.getMessage()), Toast.LENGTH_LONG).show();
             }
         }
     }

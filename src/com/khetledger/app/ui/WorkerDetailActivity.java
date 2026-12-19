@@ -2,6 +2,7 @@ package com.khetledger.app.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -22,6 +23,7 @@ import com.khetledger.app.model.Worker;
 import com.khetledger.app.model.WorkerSummary;
 import com.khetledger.app.util.DateUtils;
 import com.khetledger.app.util.FormatUtils;
+import com.khetledger.app.util.LocaleHelper;
 import com.khetledger.app.util.WorkerSlipHelper;
 
 import java.util.List;
@@ -42,6 +44,11 @@ public class WorkerDetailActivity extends Activity {
     private TextView tvSummaryDays, tvWorkerExtraLine, tvTotalEarned, tvTotalPaid, tvBalanceDue;
     private TextView tvNoPayments, tvNoAttLog;
     private LinearLayout paymentsContainer, attendanceLogContainer;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,20 +95,20 @@ public class WorkerDetailActivity extends Activity {
 
         Worker w = summary.worker;
         tvHeaderName.setText(w.name);
-        String sub = FormatUtils.formatRupees(w.dailyWage) + "/day";
+        String sub = FormatUtils.formatRupees(w.dailyWage) + getString(R.string.per_day_suffix);
         if (parentTask != null) {
             sub = parentTask.name + " · " + sub;
         }
         tvHeaderSub.setText(sub);
 
-        tvSummaryDays.setText(FormatUtils.formatDays(summary.getEffectiveDays())
-                + " effective days (" + summary.fullDays + " Full · "
-                + summary.halfDays + " Half · " + summary.absentDays + " Absent)");
+        tvSummaryDays.setText(getString(R.string.worker_days_summary_fmt,
+                FormatUtils.formatDays(summary.getEffectiveDays()),
+                summary.fullDays, summary.halfDays, summary.absentDays));
 
         if (Math.abs(summary.totalExtra) >= 0.005) {
             tvWorkerExtraLine.setVisibility(View.VISIBLE);
             String sign = summary.totalExtra > 0 ? "+" : "";
-            tvWorkerExtraLine.setText("Includes Overtime / Adj: " + sign + FormatUtils.formatRupees(summary.totalExtra));
+            tvWorkerExtraLine.setText(getString(R.string.includes_adj_fmt, sign + FormatUtils.formatRupees(summary.totalExtra)));
         } else {
             tvWorkerExtraLine.setVisibility(View.GONE);
         }
@@ -118,24 +125,24 @@ public class WorkerDetailActivity extends Activity {
         final List<PaymentRecord> payments = db.getPaymentsForWorker(workerId);
         final List<AttendanceRecord> logs = db.getAttendanceForWorker(workerId);
         String[] choices = new String[]{
-                "Share as Text (WhatsApp / SMS)",
-                "Print / Save as PDF"
+                getString(R.string.share_as_text),
+                getString(R.string.print_save_pdf)
         };
         new AlertDialog.Builder(this)
-                .setTitle("Share Wage Slip")
+                .setTitle(R.string.share_slip_title)
                 .setItems(choices, (dialog, which) -> {
                     if (which == 0) {
-                        String text = WorkerSlipHelper.buildShareTextSlip(parentTask, summary, payments);
+                        String text = WorkerSlipHelper.buildShareTextSlip(this, parentTask, summary, payments);
                         Intent sendIntent = new Intent(Intent.ACTION_SEND);
                         sendIntent.setType("text/plain");
-                        sendIntent.putExtra(Intent.EXTRA_SUBJECT, "Wage Slip - " + summary.worker.name);
+                        sendIntent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.wage_slip_subject, summary.worker.name));
                         sendIntent.putExtra(Intent.EXTRA_TEXT, text);
-                        startActivity(Intent.createChooser(sendIntent, "Share Wage Slip"));
+                        startActivity(Intent.createChooser(sendIntent, getString(R.string.share_slip_title)));
                     } else {
                         WorkerSlipHelper.printOrSavePdfSlip(this, parentTask, summary, logs, payments);
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -167,13 +174,14 @@ public class WorkerDetailActivity extends Activity {
 
             row.findViewById(R.id.btnDeletePayment).setOnClickListener(v ->
                     new AlertDialog.Builder(this)
-                            .setTitle("Delete Payment?")
-                            .setMessage("Remove payment of " + FormatUtils.formatRupees(p.amount) + " on " + DateUtils.formatShortDisplay(p.payDate) + "?")
-                            .setPositiveButton("Delete", (d, which) -> {
+                            .setTitle(R.string.delete_payment_title)
+                            .setMessage(getString(R.string.delete_payment_msg,
+                                    FormatUtils.formatRupees(p.amount), DateUtils.formatShortDisplay(p.payDate)))
+                            .setPositiveButton(R.string.delete, (d, which) -> {
                                 db.deletePayment(p.id);
                                 refreshAll();
                             })
-                            .setNegativeButton("Cancel", null)
+                            .setNegativeButton(R.string.cancel, null)
                             .show());
 
             paymentsContainer.addView(row);
@@ -198,31 +206,30 @@ public class WorkerDetailActivity extends Activity {
             TextView tvStatus = row.findViewById(R.id.tvLogStatus);
 
             tvDate.setText(DateUtils.formatShortDisplay(rec.workDate));
-            StringBuilder wageLine = new StringBuilder();
-            wageLine.append("Earned: ").append(FormatUtils.formatRupees(rec.getEarnedAmount()));
             if (Math.abs(rec.extraAmount) >= 0.005) {
                 String sign = rec.extraAmount > 0 ? "+" : "";
-                wageLine.append(" (Base ").append(FormatUtils.formatRupees(rec.getBaseAmount()))
-                        .append(" ").append(sign).append(FormatUtils.formatRupees(rec.extraAmount));
-                if (!rec.extraNote.isEmpty()) {
-                    wageLine.append(" · ").append(rec.extraNote);
-                }
-                wageLine.append(")");
+                String adjPart = sign + FormatUtils.formatRupees(rec.extraAmount)
+                        + (rec.extraNote.isEmpty() ? "" : " · " + rec.extraNote);
+                tvWage.setText(getString(R.string.earned_base_fmt,
+                        FormatUtils.formatRupees(rec.getEarnedAmount()),
+                        FormatUtils.formatRupees(rec.getBaseAmount()),
+                        adjPart));
             } else {
-                wageLine.append(" (Rate: ").append(FormatUtils.formatRupees(rec.wageSnapshot)).append(")");
+                tvWage.setText(getString(R.string.earned_rate_fmt,
+                        FormatUtils.formatRupees(rec.getEarnedAmount()),
+                        FormatUtils.formatRupees(rec.wageSnapshot)));
             }
-            tvWage.setText(wageLine.toString());
 
             if (rec.status == AttendanceRecord.STATUS_FULL) {
-                tvStatus.setText("Full Day");
+                tvStatus.setText(R.string.full_day);
                 tvStatus.setBackground(UiHelper.makeRoundedRect(this, getColor(R.color.emerald_soft), getColor(R.color.emerald_light), 8));
                 tvStatus.setTextColor(getColor(R.color.emerald_dark));
             } else if (rec.status == AttendanceRecord.STATUS_HALF) {
-                tvStatus.setText("Half Day");
+                tvStatus.setText(R.string.half_day);
                 tvStatus.setBackground(UiHelper.makeRoundedRect(this, getColor(R.color.amber_bg), getColor(R.color.amber_border), 8));
                 tvStatus.setTextColor(getColor(R.color.amber_text));
             } else {
-                tvStatus.setText("Absent");
+                tvStatus.setText(R.string.absent);
                 tvStatus.setBackground(UiHelper.makeRoundedRect(this, getColor(R.color.red_bg), getColor(R.color.red_border), 8));
                 tvStatus.setTextColor(getColor(R.color.red_text));
             }
@@ -230,13 +237,13 @@ public class WorkerDetailActivity extends Activity {
             row.setOnClickListener(v -> showEditLogWithAdjustmentDialog(rec));
             row.findViewById(R.id.btnDeleteAttLog).setOnClickListener(v ->
                     new AlertDialog.Builder(this)
-                            .setTitle("Remove Attendance Entry?")
-                            .setMessage("Remove attendance on " + DateUtils.formatShortDisplay(rec.workDate) + "?")
-                            .setPositiveButton("Remove", (d, which) -> {
+                            .setTitle(R.string.remove_att_title)
+                            .setMessage(getString(R.string.remove_att_msg, DateUtils.formatShortDisplay(rec.workDate)))
+                            .setPositiveButton(R.string.remove, (d, which) -> {
                                 db.deleteAttendanceById(rec.id);
                                 refreshAll();
                             })
-                            .setNegativeButton("Cancel", null)
+                            .setNegativeButton(R.string.cancel, null)
                             .show());
 
             attendanceLogContainer.addView(row);
@@ -266,10 +273,10 @@ public class WorkerDetailActivity extends Activity {
         }
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Edit " + DateUtils.formatShortDisplay(rec.workDate))
+                .setTitle(getString(R.string.edit_date_title, DateUtils.formatShortDisplay(rec.workDate)))
                 .setView(view)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.save, null)
+                .setNegativeButton(R.string.cancel, null)
                 .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -280,7 +287,7 @@ public class WorkerDetailActivity extends Activity {
                     absAmt = Double.parseDouble(amtStr);
                     if (absAmt < 0) throw new NumberFormatException();
                 } catch (NumberFormatException e) {
-                    etAmount.setError("Enter valid amount");
+                    etAmount.setError(getString(R.string.err_valid_amount));
                     return;
                 }
             }
@@ -307,17 +314,17 @@ public class WorkerDetailActivity extends Activity {
         }
 
         final String[] pickedDate = new String[]{DateUtils.todayIso()};
-        tvDate.setText(DateUtils.formatDisplay(pickedDate[0]));
+        tvDate.setText(DateUtils.formatDisplay(this, pickedDate[0]));
         tvDate.setOnClickListener(v -> UiHelper.showDatePicker(this, pickedDate[0], iso -> {
             pickedDate[0] = iso;
-            tvDate.setText(DateUtils.formatDisplay(iso));
+            tvDate.setText(DateUtils.formatDisplay(this, iso));
         }));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Record Payment / Advance")
+                .setTitle(R.string.record_payment_title)
                 .setView(view)
-                .setPositiveButton("Save Payment", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.save_payment, null)
+                .setNegativeButton(R.string.cancel, null)
                 .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -327,14 +334,14 @@ public class WorkerDetailActivity extends Activity {
                 amount = Double.parseDouble(amtStr);
                 if (amount <= 0) throw new NumberFormatException();
             } catch (NumberFormatException e) {
-                etAmount.setError("Enter amount > 0");
+                etAmount.setError(getString(R.string.err_amount_gt_zero));
                 return;
             }
             String note = etNote.getText().toString().trim();
             db.insertPayment(summary.worker.taskId, workerId, pickedDate[0], amount, note);
             dialog.dismiss();
             refreshAll();
-            Toast.makeText(this, "Payment recorded.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.payment_recorded, Toast.LENGTH_SHORT).show();
         }));
         dialog.show();
     }
@@ -350,17 +357,17 @@ public class WorkerDetailActivity extends Activity {
         cbPast.setVisibility(View.VISIBLE);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Edit Worker")
+                .setTitle(R.string.edit_worker_title)
                 .setView(view)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.save, null)
+                .setNegativeButton(R.string.cancel, null)
                 .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
             String wageStr = etWage.getText().toString().trim();
             if (name.isEmpty()) {
-                etName.setError("Enter worker name");
+                etName.setError(getString(R.string.err_enter_worker_name));
                 return;
             }
             double wage;
@@ -368,7 +375,7 @@ public class WorkerDetailActivity extends Activity {
                 wage = Double.parseDouble(wageStr);
                 if (wage < 0) throw new NumberFormatException();
             } catch (NumberFormatException e) {
-                etWage.setError("Enter valid daily wage");
+                etWage.setError(getString(R.string.err_enter_valid_wage));
                 return;
             }
             db.updateWorker(workerId, name, wage, cbPast.isChecked());
@@ -380,13 +387,13 @@ public class WorkerDetailActivity extends Activity {
 
     private void confirmDeleteWorker() {
         new AlertDialog.Builder(this)
-                .setTitle("Delete \"" + summary.worker.name + "\"?")
-                .setMessage("This removes this worker and all their attendance and payment records in this task.")
-                .setPositiveButton("Delete", (d, which) -> {
+                .setTitle(getString(R.string.delete_worker_title, summary.worker.name))
+                .setMessage(R.string.delete_worker_msg)
+                .setPositiveButton(R.string.delete, (d, which) -> {
                     db.deleteWorker(workerId);
                     finish();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 }

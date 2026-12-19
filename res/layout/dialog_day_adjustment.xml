@@ -8,7 +8,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Attendance Status"
+        android:text="@string/attendance_status"
         android:textColor="@color/text_secondary"
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -25,7 +25,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Full Day"
+            android:text="@string/full_day"
             android:textSize="13sp" />
 
         <RadioButton
@@ -33,7 +33,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Half Day"
+            android:text="@string/half_day"
             android:textSize="13sp" />
 
         <RadioButton
@@ -41,7 +41,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Absent"
+            android:text="@string/absent"
             android:textSize="13sp" />
     </RadioGroup>
 
@@ -49,7 +49,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Adjustment Type"
+        android:text="@string/adjustment_type"
         android:textColor="@color/text_secondary"
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -67,7 +67,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:checked="true"
-            android:text="Overtime / Bonus (+)"
+            android:text="@string/overtime_bonus"
             android:textSize="12sp" />
 
         <RadioButton
@@ -75,7 +75,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Deduction (-)"
+            android:text="@string/deduction"
             android:textSize="12sp" />
     </RadioGroup>
 
@@ -83,7 +83,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Extra Amount (₹) — enter 0 to clear"
+        android:text="@string/extra_amount_label"
         android:textColor="@color/text_secondary"
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -94,7 +94,7 @@
         android:layout_height="44dp"
         android:layout_marginTop="6dp"
         android:background="@drawable/bg_input"
-        android:hint="e.g. 100"
+        android:hint="@string/extra_amount_hint"
         android:inputType="numberDecimal"
         android:paddingLeft="12dp"
         android:paddingRight="12dp"
@@ -105,7 +105,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Reason / Note (Optional)"
+        android:text="@string/reason_note_label"
         android:textColor="@color/text_secondary"
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -116,7 +116,7 @@
         android:layout_height="44dp"
         android:layout_marginTop="6dp"
         android:background="@drawable/bg_input"
-        android:hint="e.g. 2 hrs overtime / tool charge"
+        android:hint="@string/reason_note_hint"
         android:inputType="textCapSentences"
         android:paddingLeft="12dp"
         android:paddingRight="12dp"

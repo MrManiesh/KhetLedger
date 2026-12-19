@@ -2,14 +2,229 @@
 <resources>
     <string name="app_name">KhetLedger</string>
     <string name="app_subtitle">Offline Field Attendance &amp; Wages</string>
+    <string name="offline_badge">OFFLINE</string>
 
+    <!-- Language Switcher -->
+    <string name="lang_chip">EN ▾</string>
+    <string name="choose_language">Language / भाषा चुनें</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hindi">हिन्दी (Hindi)</string>
+
+    <!-- Navigation -->
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_tasks">Tasks</string>
     <string name="nav_backup">Export &amp; Backup</string>
 
+    <!-- Common -->
     <string name="currency_symbol">₹</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="create">Create</string>
+    <string name="delete">Delete</string>
+    <string name="remove">Remove</string>
+    <string name="today">Today</string>
+    <string name="today_prefix">Today · %1$s</string>
+    <string name="yesterday_prefix">Yesterday · %1$s</string>
+    <string name="per_day_suffix">/day</string>
+    <string name="days_unit">days</string>
+    <string name="completed_label">Completed</string>
+    <string name="completed_badge">COMPLETED</string>
+
+    <!-- Dashboard -->
+    <string name="task_filter">Task Filter</string>
+    <string name="date_range">Date Range</string>
+    <string name="all_tasks">All Tasks</string>
+    <string name="preset_all_time">All Time</string>
+    <string name="preset_today">Today</string>
+    <string name="preset_last_7">Last 7 Days</string>
+    <string name="preset_this_month">This Month</string>
+    <string name="preset_custom">Custom Range</string>
+    <string name="from_date">From: %1$s</string>
+    <string name="to_date">To: %1$s</string>
+    <string name="total_field_expense">TOTAL FIELD EXPENSE</string>
+    <string name="paid_advances">Paid / Advances</string>
+    <string name="balance_due">Balance Due</string>
+    <string name="workers_worked">Workers Worked</string>
+    <string name="total_work_days">Total Work-Days</string>
+    <string name="task_breakdown">Task Breakdown</string>
+    <string name="plus_new_task">+ New Task</string>
+    <string name="create_first_task">Create First Task</string>
+    <string name="dash_task_sub">%1$d/%2$d workers worked · %3$s days</string>
+    <string name="due_prefix">Due: %1$s</string>
+
+    <!-- Tasks List -->
+    <string name="field_tasks_seasons">Field Tasks &amp; Seasons</string>
+    <string name="tasks_isolation_desc">Each task keeps its own separate workers, attendance, and wage ledger.</string>
+    <string name="active_tab_fmt">Active (%1$d)</string>
+    <string name="completed_tab_fmt">Completed (%1$d)</string>
+    <string name="new_task">New Task</string>
     <string name="no_tasks_title">No Field Tasks Yet</string>
     <string name="no_tasks_desc">Create a task like "Cutting the Field" to add workers and mark daily attendance.</string>
+    <string name="no_completed_title">No Completed Tasks</string>
+    <string name="no_completed_desc">Finished tasks marked as Completed will appear here while keeping all totals in the Dashboard.</string>
+    <string name="task_meta_fmt">%1$d workers · %2$s total work-days</string>
+    <string name="expense_label">Expense</string>
+    <string name="paid_label">Paid</string>
+    <string name="due_label">Due</string>
+    <string name="earned_label">Earned</string>
+    <string name="edit_task">Edit Task</string>
+    <string name="move_to_active">Move to Active</string>
+    <string name="mark_completed">Mark Completed</string>
+    <string name="delete_task">Delete Task</string>
+    <string name="moved_to_active">Moved back to Active tasks.</string>
+    <string name="marked_completed">Marked as Completed.</string>
+    <string name="new_field_task">New Field Task</string>
+    <string name="edit_field_task">Edit Field Task</string>
+    <string name="task_name_label">Task / Field Work Name *</string>
+    <string name="task_name_hint">e.g. Cutting the Field</string>
+    <string name="task_season_label">Season / Note (Optional)</string>
+    <string name="task_season_hint">e.g. Rabi 2026</string>
+    <string name="err_enter_task_name">Enter a task name</string>
+    <string name="delete_task_title">Delete "%1$s"?</string>
+    <string name="delete_task_msg">This will permanently remove this task and all its workers, attendance records, and payment history.</string>
+
+    <!-- Backup & Export -->
+    <string name="csv_reports_title">Spreadsheet Reports (CSV)</string>
+    <string name="csv_reports_desc">Save a complete summary of all tasks, workers, attendance days, earned wages, payments, and balances to your phone.</string>
+    <string name="export_all_csv">Export All Tasks Summary (.csv)</string>
+    <string name="json_backup_title">Full Local Backup &amp; Restore</string>
+    <string name="json_backup_desc">Back up your entire KhetLedger database into a JSON file on your device, or restore from a previous backup.</string>
+    <string name="save_full_backup">Save Full Backup (.json)</string>
+    <string name="restore_backup">Restore from Backup (.json)</string>
+    <string name="restore_title">Restore Backup?</string>
+    <string name="restore_msg">Restoring a backup replaces all current tasks, workers, attendance, and payment records on this phone. Continue?</string>
+    <string name="choose_file">Choose File</string>
+    <string name="offline_private_title">100% Offline &amp; Private</string>
+    <string name="offline_private_desc">KhetLedger works completely without internet. All records are stored locally on your device. Tip: Open any task to export a task-specific CSV with its daily attendance log.</string>
+    <string name="csv_saved">CSV report saved.</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_restored">Backup restored successfully.</string>
+    <string name="op_failed">Operation failed: %1$s</string>
+
+    <!-- Task Detail -->
+    <string name="workers_days_label">Workers / Days</string>
+    <string name="tab_daily_attendance">Daily Attendance</string>
+    <string name="tab_workers_wages">Workers &amp; Wages</string>
+    <string name="search_worker_hint">Search worker...</string>
+    <string name="sort_name">Sort: Name (A-Z)</string>
+    <string name="sort_highest_due">Sort: Highest Due</string>
+    <string name="sort_most_days">Sort: Most Days</string>
+    <string name="all_full">All Full</string>
+    <string name="day_stats_fmt">Full: %1$d · Half: %2$d · Absent: %3$d · Day: %4$s</string>
+    <string name="full_day">Full Day</string>
+    <string name="half_day">Half Day</string>
+    <string name="absent">Absent</string>
+    <string name="not_marked">Not marked</string>
+    <string name="absent_zero">₹0 (Absent)</string>
+    <string name="adj_chip">± Adj</string>
     <string name="no_workers_title">No Workers in This Task</string>
     <string name="no_workers_desc">Add workers with their name and daily wage to start marking attendance.</string>
+    <string name="no_matching_workers">No Matching Workers</string>
+    <string name="no_matching_workers_desc">No workers match "%1$s".</string>
+    <string name="copy_workers_from_other">Copy Workers from Another Task</string>
+    <string name="copy_from_task">Copy from Task</string>
+    <string name="settle_due_bulk">Settle Due (Bulk)</string>
+    <string name="add_worker">Add Worker</string>
+    <string name="basic_wage_fmt">Basic Wage: %1$s/day</string>
+    <string name="days_badge_fmt">%1$s days</string>
+    <string name="ledger_breakdown_fmt">Full: %1$d · Half: %2$d · Absent: %3$d</string>
+    <string name="ledger_adj_fmt"> · Adj: %1$s</string>
+    <string name="quick_pay_btn">+ Pay / Advance</string>
+    <string name="details_edit_btn">Details &amp; Edit</string>
+    <string name="mark_task_completed">Mark Task Completed</string>
+    <string name="move_to_active_tasks">Move to Active Tasks</string>
+    <string name="mark_all_full_title">Mark All Full Day?</string>
+    <string name="mark_all_full_msg">Mark all %1$d workers as Full Day for %2$s?</string>
+    <string name="mark_all_full_btn">Mark All Full</string>
+    <string name="clear_day_btn">Clear Day</string>
+    <string name="add_workers_first">Add workers first.</string>
+    <string name="no_other_tasks_copy">No other tasks with workers found.</string>
+    <string name="copy_workers_title">Copy Workers From Task</string>
+    <string name="task_workers_count">%1$s (%2$d workers)</string>
+    <string name="already_in_task"> (already in task)</string>
+    <string name="select_workers_from">Select Workers from %1$s</string>
+    <string name="copy_selected">Copy Selected</string>
+    <string name="no_workers_selected">No workers selected.</string>
+    <string name="copied_workers_toast">Copied %1$d worker(s) into %2$s.</string>
+    <string name="all_workers_settled">All workers are already settled.</string>
+    <string name="settle_due_title">Settle Due Balances</string>
+    <string name="record_payout">Record Payout</string>
+    <string name="select_one_worker">Select at least one worker.</string>
+    <string name="bulk_total_fmt">Total Payout: %1$s (%2$d workers)</string>
+    <string name="bulk_worker_due_fmt">%1$s  —  Due: %2$s</string>
+    <string name="settled_toast">Settled %1$s for %2$d worker(s).</string>
+    <string name="settlement_default">Settlement</string>
+    <string name="settlement_note_hint">Note (Settlement)</string>
+    <string name="add_worker_to">Add Worker to %1$s</string>
+    <string name="worker_name_label">Worker Name *</string>
+    <string name="worker_name_hint">e.g. Ramesh</string>
+    <string name="worker_wage_label">Basic Daily Wage (₹) *</string>
+    <string name="worker_wage_hint">e.g. 450</string>
+    <string name="update_past_wages">Also apply new wage to past attendance records</string>
+    <string name="err_enter_worker_name">Enter worker name</string>
+    <string name="err_enter_valid_wage">Enter valid daily wage</string>
+    <string name="pay_advance_title">Pay / Advance: %1$s</string>
+    <string name="task_csv_exported">Task CSV exported.</string>
+    <string name="export_failed">Export failed: %1$s</string>
+
+    <!-- Day Adjustment Dialog -->
+    <string name="attendance_status">Attendance Status</string>
+    <string name="adjustment_type">Adjustment Type</string>
+    <string name="overtime_bonus">Overtime / Bonus (+)</string>
+    <string name="deduction">Deduction (-)</string>
+    <string name="extra_amount_label">Extra Amount (₹) — enter 0 to clear</string>
+    <string name="extra_amount_hint">e.g. 100</string>
+    <string name="reason_note_label">Reason / Note (Optional)</string>
+    <string name="reason_note_hint">e.g. 2 hrs overtime / tool charge</string>
+    <string name="err_valid_amount">Enter valid amount</string>
+
+    <!-- Payment Dialog -->
+    <string name="pay_amount_label">Payment / Advance Amount (₹) *</string>
+    <string name="pay_amount_hint">e.g. 500</string>
+    <string name="pay_date_label">Payment Date</string>
+    <string name="pay_note_label">Note (Optional)</string>
+    <string name="pay_note_hint">e.g. Advance / Weekly pay</string>
+    <string name="save_payment">Save Payment</string>
+    <string name="err_amount_gt_zero">Enter amount &gt; 0</string>
+    <string name="payment_recorded">Payment recorded.</string>
+
+    <!-- Worker Detail -->
+    <string name="share_slip">Share Slip</string>
+    <string name="payments_advances_header">Payments &amp; Advances</string>
+    <string name="no_payments_recorded">No payments or advances recorded yet.</string>
+    <string name="attendance_history_header">Attendance History (Tap to edit)</string>
+    <string name="no_attendance_worker">No attendance marked yet for this worker.</string>
+    <string name="worker_days_summary_fmt">%1$s effective days (%2$d Full · %3$d Half · %4$d Absent)</string>
+    <string name="includes_adj_fmt">Includes Overtime / Adj: %1$s</string>
+    <string name="share_slip_title">Share Wage Slip</string>
+    <string name="share_as_text">Share as Text (WhatsApp / SMS)</string>
+    <string name="print_save_pdf">Print / Save as PDF</string>
+    <string name="wage_slip_subject">Wage Slip - %1$s</string>
+    <string name="delete_payment_title">Delete Payment?</string>
+    <string name="delete_payment_msg">Remove payment of %1$s on %2$s?</string>
+    <string name="remove_att_title">Remove Attendance Entry?</string>
+    <string name="remove_att_msg">Remove attendance on %1$s?</string>
+    <string name="earned_rate_fmt">Earned: %1$s (Rate: %2$s)</string>
+    <string name="earned_base_fmt">Earned: %1$s (Base %2$s %3$s)</string>
+    <string name="edit_date_title">Edit %1$s</string>
+    <string name="record_payment_title">Record Payment / Advance</string>
+    <string name="edit_worker_title">Edit Worker</string>
+    <string name="delete_worker_title">Delete "%1$s"?</string>
+    <string name="delete_worker_msg">This removes this worker and all their attendance and payment records in this task.</string>
+
+    <!-- Shareable Slip Text & PDF -->
+    <string name="slip_title">KhetLedger — Worker Wage Slip</string>
+    <string name="slip_task">Task: %1$s</string>
+    <string name="slip_worker">Worker: %1$s (%2$s/day)</string>
+    <string name="slip_attendance">Attendance: %1$s days (%2$d Full, %3$d Half, %4$d Absent)</string>
+    <string name="slip_adj">Overtime / Adj: %1$s</string>
+    <string name="slip_earned">Total Earned: %1$s</string>
+    <string name="slip_paid">Paid / Advances: %1$s</string>
+    <string name="slip_due">Balance Due: %1$s</string>
+    <string name="slip_payments">Payments:</string>
+    <string name="slip_more_payments">...and %1$d more payment(s)</string>
+    <string name="slip_date">Date: %1$s</string>
+    <string name="pdf_generated">Generated: %1$s</string>
+    <string name="pdf_sec_payments">PAYMENTS &amp; ADVANCES</string>
+    <string name="pdf_sec_attendance">ATTENDANCE HISTORY</string>
 </resources>

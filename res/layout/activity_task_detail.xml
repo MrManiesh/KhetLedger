@@ -98,7 +98,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Expense"
+                android:text="@string/expense_label"
                 android:textColor="@color/text_muted"
                 android:textSize="11sp" />
 
@@ -121,7 +121,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Paid"
+                android:text="@string/paid_label"
                 android:textColor="@color/text_muted"
                 android:textSize="11sp" />
 
@@ -144,7 +144,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Due"
+                android:text="@string/due_label"
                 android:textColor="@color/text_muted"
                 android:textSize="11sp" />
 
@@ -167,7 +167,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Workers / Days"
+                android:text="@string/workers_days_label"
                 android:textColor="@color/text_muted"
                 android:textSize="11sp" />
 
@@ -199,7 +199,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Daily Attendance"
+            android:text="@string/tab_daily_attendance"
             android:textSize="13sp" />
 
         <TextView
@@ -211,7 +211,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Workers &amp; Wages"
+            android:text="@string/tab_workers_wages"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -250,7 +250,7 @@
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@null"
-                android:hint="Search worker..."
+                android:hint="@string/search_worker_hint"
                 android:imeOptions="actionSearch"
                 android:inputType="textPersonName"
                 android:maxLines="1"
@@ -390,7 +390,7 @@
                     android:gravity="center"
                     android:paddingLeft="10dp"
                     android:paddingRight="10dp"
-                    android:text="All Full"
+                    android:text="@string/all_full"
                     android:textColor="@color/emerald_dark"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -451,7 +451,7 @@
                             android:gravity="center"
                             android:paddingLeft="14dp"
                             android:paddingRight="14dp"
-                            android:text="Copy Workers from Another Task"
+                            android:text="@string/copy_workers_from_other"
                             android:textColor="@color/emerald_dark"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -509,7 +509,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
-                            android:text="Copy from Task"
+                            android:text="@string/copy_from_task"
                             android:textColor="@color/emerald_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -525,7 +525,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:text="Settle Due (Bulk)"
+                        android:text="@string/settle_due_bulk"
                         android:textColor="@color/emerald_dark"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -595,7 +595,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="Add Worker"
+                android:text="@string/add_worker"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />

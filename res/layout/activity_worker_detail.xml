@@ -127,7 +127,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Earned"
+                            android:text="@string/earned_label"
                             android:textColor="#BFD9CA"
                             android:textSize="11sp" />
 
@@ -150,7 +150,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Paid"
+                            android:text="@string/paid_label"
                             android:textColor="#BFD9CA"
                             android:textSize="11sp" />
 
@@ -173,7 +173,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Balance Due"
+                            android:text="@string/balance_due"
                             android:textColor="#BFD9CA"
                             android:textSize="11sp" />
 
@@ -206,7 +206,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:text="+ Pay / Advance"
+                    android:text="@string/quick_pay_btn"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -232,7 +232,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:text="Share Slip"
+                        android:text="@string/share_slip"
                         android:textColor="@color/emerald_dark"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -245,7 +245,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:layout_marginBottom="8dp"
-                android:text="Payments &amp; Advances"
+                android:text="@string/payments_advances_header"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -256,7 +256,7 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card"
                 android:padding="14dp"
-                android:text="No payments or advances recorded yet."
+                android:text="@string/no_payments_recorded"
                 android:textColor="@color/text_muted"
                 android:textSize="13sp"
                 android:visibility="gone" />
@@ -273,7 +273,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:layout_marginBottom="8dp"
-                android:text="Attendance History (Tap to edit)"
+                android:text="@string/attendance_history_header"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -284,7 +284,7 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card"
                 android:padding="14dp"
-                android:text="No attendance marked yet for this worker."
+                android:text="@string/no_attendance_worker"
                 android:textColor="@color/text_muted"
                 android:textSize="13sp"
                 android:visibility="gone" />

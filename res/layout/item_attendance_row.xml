@@ -76,7 +76,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Full Day"
+            android:text="@string/full_day"
             android:textSize="12sp" />
 
         <TextView
@@ -89,7 +89,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Half Day"
+            android:text="@string/half_day"
             android:textSize="12sp" />
 
         <TextView
@@ -101,7 +101,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Absent"
+            android:text="@string/absent"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>

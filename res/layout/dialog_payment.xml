@@ -8,7 +8,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Payment / Advance Amount (₹) *"
+        android:text="@string/pay_amount_label"
         android:textColor="@color/text_secondary"
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -19,7 +19,7 @@
         android:layout_height="44dp"
         android:layout_marginTop="6dp"
         android:background="@drawable/bg_input"
-        android:hint="e.g. 500"
+        android:hint="@string/pay_amount_hint"
         android:inputType="numberDecimal"
         android:paddingLeft="12dp"
         android:paddingRight="12dp"
@@ -30,7 +30,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:text="Payment Date"
+        android:text="@string/pay_date_label"
         android:textColor="@color/text_secondary"
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -54,7 +54,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:text="Note (Optional)"
+        android:text="@string/pay_note_label"
         android:textColor="@color/text_secondary"
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -65,7 +65,7 @@
         android:layout_height="44dp"
         android:layout_marginTop="6dp"
         android:background="@drawable/bg_input"
-        android:hint="e.g. Advance / Weekly pay"
+        android:hint="@string/pay_note_hint"
         android:inputType="textCapSentences"
         android:paddingLeft="12dp"
         android:paddingRight="12dp"
