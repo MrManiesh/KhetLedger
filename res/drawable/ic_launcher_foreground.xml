@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Scaled into Android adaptive icon safe zone (24..84) -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+
+        <!-- Top glowing/sunburst lines -->
+        <path
+            android:pathData="M54,14 L54,23"
+            android:strokeWidth="2.6"
+            android:strokeColor="#D99B38"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M46,19 L46,32"
+            android:strokeWidth="2.6"
+            android:strokeColor="#D99B38"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M62,19 L62,32"
+            android:strokeWidth="2.6"
+            android:strokeColor="#D99B38"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M39,27 L39,34"
+            android:strokeWidth="2.4"
+            android:strokeColor="#D99B38"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M69,27 L69,34"
+            android:strokeWidth="2.4"
+            android:strokeColor="#D99B38"
+            android:strokeLineCap="round" />
+
+        <!-- Left Bar (Wages/Ledger) -->
+        <path
+            android:fillColor="#276342"
+            android:pathData="M29,63 H36 V75 H29 Z" />
+        <path
+            android:fillColor="#D99B38"
+            android:pathData="M29,55 H36 V63 H29 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M29,55 H36 V75 H29 Z"
+            android:strokeWidth="2"
+            android:strokeColor="#153B27"
+            android:strokeLineJoin="round" />
+
+        <!-- Right Bar (Wages/Ledger) -->
+        <path
+            android:fillColor="#276342"
+            android:pathData="M72,51 H79 V66 H72 Z" />
+        <path
+            android:fillColor="#D99B38"
+            android:pathData="M72,38 H79 V51 H72 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M72,38 H79 V66 H72 Z"
+            android:strokeWidth="2"
+            android:strokeColor="#153B27"
+            android:strokeLineJoin="round" />
+
+        <!-- Center Stem -->
+        <path
+            android:pathData="M54,42 L54,94"
+            android:strokeWidth="2.8"
+            android:strokeColor="#153B27"
+            android:strokeLineCap="round" />
+
+        <!-- Left Leaf (Dark Green) -->
+        <path
+            android:fillColor="#276342"
+            android:strokeColor="#153B27"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round"
+            android:pathData="M54,84 C47,76 34,76 23,82 C35,80 46,84 54,89 Z" />
+
+        <!-- Right Leaf (Golden) -->
+        <path
+            android:fillColor="#D99B38"
+            android:strokeColor="#153B27"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round"
+            android:pathData="M54,85 C63,75 74,70 86,65 C75,75 64,84 54,89 Z" />
+
+        <!-- Top Center Grain -->
+        <path
+            android:fillColor="#D99B38"
+            android:strokeColor="#153B27"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round"
+            android:pathData="M54,28 C58,32 58,39 54,43 C50,39 50,32 54,28 Z" />
+
+        <!-- Upper Left Grain -->
+        <path
+            android:fillColor="#D99B38"
+            android:strokeColor="#153B27"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round"
+            android:pathData="M43,38 C49,38 53,42 54,48 C48,48 43,44 43,38 Z" />
+
+        <!-- Upper Right Grain -->
+        <path
+            android:fillColor="#D99B38"
+            android:strokeColor="#153B27"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round"
+            android:pathData="M65,38 C59,38 55,42 54,48 C60,48 65,44 65,38 Z" />
+
+        <!-- Middle Left Grain -->
+        <path
+            android:fillColor="#D99B38"
+            android:strokeColor="#153B27"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round"
+            android:pathData="M42,49 C48,49 53,53 54,60 C47,60 42,56 42,49 Z" />
+
+        <!-- Middle Right Grain -->
+        <path
+            android:fillColor="#D99B38"
+            android:strokeColor="#153B27"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round"
+            android:pathData="M66,49 C60,49 55,53 54,60 C61,60 66,56 66,49 Z" />
+
+        <!-- Lower Left Grain -->
+        <path
+            android:fillColor="#D99B38"
+            android:strokeColor="#153B27"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round"
+            android:pathData="M43,61 C49,61 53,65 54,72 C48,72 43,68 43,61 Z" />
+
+        <!-- Lower Right Grain -->
+        <path
+            android:fillColor="#D99B38"
+            android:strokeColor="#153B27"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round"
+            android:pathData="M65,61 C59,61 55,65 54,72 C60,72 65,68 65,61 Z" />
+    </group>
+</vector>

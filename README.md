@@ -1,0 +1,111 @@
+<p align="center">
+  <img src="docs/logo.png" alt="KhetLedger Logo" width="128" />
+</p>
+
+<h1 align="center">KhetLedger</h1>
+
+<p align="center">
+  <strong>100% Offline Android Field Worker Attendance &amp; Wage Ledger</strong>
+</p>
+
+<p align="center">
+  Built in pure Java with local SQLite storage &bull; Zero internet permission &bull; Indian Rupee (₹) accounting
+</p>
+
+<p align="center">
+  <a href="https://github.com/MrManiesh/KhetLedger/releases/latest">
+    <img src="https://img.shields.io/badge/Download-APK%20v1.0.0-276342?style=for-the-badge&logo=android" alt="Download APK" />
+  </a>
+  <img src="https://img.shields.io/badge/Min%20SDK-24%20(Android%207.0)-153B27?style=for-the-badge" alt="Min SDK 24" />
+  <img src="https://img.shields.io/badge/Offline-100%25%20Local-D99B38?style=for-the-badge" alt="100% Offline" />
+</p>
+
+---
+
+## Overview
+
+**KhetLedger** is a lightweight, standalone Android application designed for farmers and field managers to manage daily worker attendance, track daily wages, record payments/advances, and monitor field expenses completely offline.
+
+Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Weeding*, or *Harvesting*) is kept **strictly isolated**—with its own workers, daily attendance sheet, wage calculations, and payment history.
+
+---
+
+## Features
+
+- **100% Offline & Private**: Requests zero permissions (no `INTERNET` permission). All records stay locally on your phone in SQLite (`khetledger.db`).
+- **Task & Season Isolation**: Create separate field tasks with optional season notes. Workers, attendance, and wage ledgers in one task have zero overlap with any other task.
+- **Fast Daily Attendance**:
+  - One-tap **Full Day** (`1.0×` wage), **Half Day** (`0.5×` wage), or **Absent** (`0×`) marking per worker.
+  - Step day-by-day (`<` / `>`) or jump to any date with the calendar picker.
+  - Quick **All Full / Clear Day** action and live daily headcount & expense summary.
+- **Worker Wage & Payment Ledger**:
+  - Add workers with just **Name** and **Basic Daily Wage (`₹`)**.
+  - View each worker's effective days (`Full · Half · Absent`), **Total Earned**, **Paid / Advances**, and **Balance Due**.
+  - Record payments or advances by date with optional notes, and inspect or edit individual attendance/payment entries.
+- **Owner Dashboard**:
+  - Shows **Total Field Expense (`₹`)**, **Paid / Advances**, **Balance Due**, **Workers Worked**, and **Total Work-Days**.
+  - Filter by **Task** and **Date Range** (*All Time*, *Today*, *Last 7 Days*, *This Month*, or *Custom Range*).
+  - Per-task breakdown cards for instant drill-down.
+- **CSV Reports & JSON Backup/Restore**:
+  - Export **All Tasks Summary (`.csv`)** or per-task detailed **`.csv`** (worker summary + full daily attendance log).
+  - Save and restore full local **`.json` backups** via Android's Storage Access Framework (no storage permission required).
+
+---
+
+## Screenshots
+
+| Dashboard | Field Tasks &amp; Seasons | Daily Attendance |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/01_dashboard.jpg" width="240" alt="Dashboard" /> | <img src="docs/screenshots/02_tasks.jpg" width="240" alt="Tasks" /> | <img src="docs/screenshots/03_daily_attendance.jpg" width="240" alt="Daily Attendance" /> |
+
+| Workers &amp; Wages Ledger | Export &amp; Backup |
+| :---: | :---: |
+| <img src="docs/screenshots/04_workers_wages.jpg" width="240" alt="Workers & Wages" /> | <img src="docs/screenshots/05_export_backup.jpg" width="240" alt="Export & Backup" /> |
+
+---
+
+## Download & Install
+
+1. Download **`KhetLedger-v1.0.0.apk`** from the [Releases page](https://github.com/MrManiesh/KhetLedger/releases/latest).
+2. Open it from your phone's **Downloads** / **Files** app and tap **Install**.
+
+---
+
+## Tech Stack &amp; Project Structure
+
+- **Language**: Pure Java (`--release 11`, `minSdkVersion 24`, `targetSdkVersion 34`)
+- **UI**: Native Android SDK views &amp; VectorDrawables (no external libraries)
+- **Database**: Local `SQLiteOpenHelper` with foreign-key cascading (`tasks`, `workers`, `attendance`, `payments`)
+- **Build Toolchain**: Direct compilation via `aapt2`, `javac`, `d8`, and `apksigner` (no Gradle required)
+
+```text
+.
+├── AndroidManifest.xml
+├── build.sh                        # Builds & signs APK via aapt2, javac, d8, apksigner
+├── docs/
+│   ├── logo.png                    # High-res app logo (PNG)
+│   └── screenshots/                # App screenshots
+├── res/
+│   ├── drawable/                   # Adaptive icon layers, vector icons & card shapes
+│   ├── layout/                     # Activity, card, row, and dialog layouts
+│   ├── mipmap-*/                   # Launcher icons (adaptive v26 + PNG fallbacks)
+│   └── values/                     # Colors, strings, and Material Light theme
+└── src/com/khetledger/app/
+    ├── db/DatabaseHelper.java      # SQLite schema, CRUD, and dashboard aggregations
+    ├── model/                      # Task, Worker, Attendance, Payment & Summary models
+    ├── ui/                         # MainActivity, TaskDetailActivity, WorkerDetailActivity
+    └── util/                       # Rupee formatting, ISO dates, CSV & JSON backup
+```
+
+---
+
+## Building from Source
+
+Requires **Java 11+**, **Android SDK Platform 34** (`android.jar`), **`aapt2`**, **`d8`**, **`apksigner`**, **`keytool`**, and **`python3`**:
+
+```bash
+chmod +x build.sh
+./build.sh
+```
+
+The signed, 4-byte-aligned APK is generated at `dist/KhetLedger-v1.0.0.apk`.

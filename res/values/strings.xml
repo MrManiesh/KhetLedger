@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KhetLedger</string>
+    <string name="app_subtitle">Offline Field Attendance &amp; Wages</string>
+
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_backup">Export &amp; Backup</string>
+
+    <string name="currency_symbol">₹</string>
+    <string name="no_tasks_title">No Field Tasks Yet</string>
+    <string name="no_tasks_desc">Create a task like "Cutting the Field" to add workers and mark daily attendance.</string>
+    <string name="no_workers_title">No Workers in This Task</string>
+    <string name="no_workers_desc">Add workers with their name and daily wage to start marking attendance.</string>
+</resources>

@@ -1,0 +1,568 @@
+package com.khetledger.app.db;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+import com.khetledger.app.model.AttendanceRecord;
+import com.khetledger.app.model.DashboardSummary;
+import com.khetledger.app.model.PaymentRecord;
+import com.khetledger.app.model.Task;
+import com.khetledger.app.model.TaskSummary;
+import com.khetledger.app.model.Worker;
+import com.khetledger.app.model.WorkerSummary;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Local SQLite storage for KhetLedger.
+ * Every worker, attendance row, and payment is strictly scoped to a single task_id.
+ */
+public class DatabaseHelper extends SQLiteOpenHelper {
+
+    private static final String DB_NAME = "khetledger.db";
+    private static final int DB_VERSION = 1;
+
+    private static DatabaseHelper instance;
+
+    public static synchronized DatabaseHelper getInstance(Context context) {
+        if (instance == null) {
+            instance = new DatabaseHelper(context.getApplicationContext());
+        }
+        return instance;
+    }
+
+    private DatabaseHelper(Context context) {
+        super(context, DB_NAME, null, DB_VERSION);
+    }
+
+    @Override
+    public void onConfigure(SQLiteDatabase db) {
+        super.onConfigure(db);
+        db.setForeignKeyConstraintsEnabled(true);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE tasks ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "name TEXT NOT NULL, "
+                + "season_note TEXT NOT NULL DEFAULT '', "
+                + "created_at INTEGER NOT NULL)");
+
+        db.execSQL("CREATE TABLE workers ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "task_id INTEGER NOT NULL, "
+                + "name TEXT NOT NULL, "
+                + "daily_wage REAL NOT NULL, "
+                + "created_at INTEGER NOT NULL, "
+                + "FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE)");
+
+        db.execSQL("CREATE TABLE attendance ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "task_id INTEGER NOT NULL, "
+                + "worker_id INTEGER NOT NULL, "
+                + "work_date TEXT NOT NULL, "
+                + "status INTEGER NOT NULL, "
+                + "wage_snapshot REAL NOT NULL, "
+                + "UNIQUE(worker_id, work_date), "
+                + "FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE, "
+                + "FOREIGN KEY(worker_id) REFERENCES workers(id) ON DELETE CASCADE)");
+
+        db.execSQL("CREATE TABLE payments ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "task_id INTEGER NOT NULL, "
+                + "worker_id INTEGER NOT NULL, "
+                + "pay_date TEXT NOT NULL, "
+                + "amount REAL NOT NULL, "
+                + "note TEXT NOT NULL DEFAULT '', "
+                + "created_at INTEGER NOT NULL, "
+                + "FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE, "
+                + "FOREIGN KEY(worker_id) REFERENCES workers(id) ON DELETE CASCADE)");
+
+        db.execSQL("CREATE INDEX idx_workers_task ON workers(task_id)");
+        db.execSQL("CREATE INDEX idx_att_task_date ON attendance(task_id, work_date)");
+        db.execSQL("CREATE INDEX idx_att_worker ON attendance(worker_id)");
+        db.execSQL("CREATE INDEX idx_pay_worker ON payments(worker_id)");
+        db.execSQL("CREATE INDEX idx_pay_task_date ON payments(task_id, pay_date)");
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        // Initial schema v1
+    }
+
+    // ==================== TASKS ====================
+
+    public long insertTask(String name, String seasonNote) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("name", name.trim());
+        cv.put("season_note", seasonNote == null ? "" : seasonNote.trim());
+        cv.put("created_at", System.currentTimeMillis());
+        return db.insert("tasks", null, cv);
+    }
+
+    public void updateTask(long taskId, String name, String seasonNote) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("name", name.trim());
+        cv.put("season_note", seasonNote == null ? "" : seasonNote.trim());
+        db.update("tasks", cv, "id = ?", new String[]{String.valueOf(taskId)});
+    }
+
+    public void deleteTask(long taskId) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("tasks", "id = ?", new String[]{String.valueOf(taskId)});
+    }
+
+    public Task getTaskById(long taskId) {
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT id, name, season_note, created_at FROM tasks WHERE id = ?",
+                new String[]{String.valueOf(taskId)})) {
+            if (c.moveToFirst()) {
+                return new Task(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3));
+            }
+        }
+        return null;
+    }
+
+    public List<Task> getAllTasks() {
+        List<Task> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT id, name, season_note, created_at FROM tasks ORDER BY created_at DESC, id DESC", null)) {
+            while (c.moveToNext()) {
+                list.add(new Task(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3)));
+            }
+        }
+        return list;
+    }
+
+    // ==================== WORKERS ====================
+
+    public long insertWorker(long taskId, String name, double dailyWage) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("task_id", taskId);
+        cv.put("name", name.trim());
+        cv.put("daily_wage", dailyWage);
+        cv.put("created_at", System.currentTimeMillis());
+        return db.insert("workers", null, cv);
+    }
+
+    public void updateWorker(long workerId, String name, double dailyWage, boolean updatePastAttendance) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues cv = new ContentValues();
+            cv.put("name", name.trim());
+            cv.put("daily_wage", dailyWage);
+            db.update("workers", cv, "id = ?", new String[]{String.valueOf(workerId)});
+
+            if (updatePastAttendance) {
+                ContentValues attCv = new ContentValues();
+                attCv.put("wage_snapshot", dailyWage);
+                db.update("attendance", attCv, "worker_id = ?", new String[]{String.valueOf(workerId)});
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void deleteWorker(long workerId) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("workers", "id = ?", new String[]{String.valueOf(workerId)});
+    }
+
+    public Worker getWorkerById(long workerId) {
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT id, task_id, name, daily_wage, created_at FROM workers WHERE id = ?",
+                new String[]{String.valueOf(workerId)})) {
+            if (c.moveToFirst()) {
+                return new Worker(c.getLong(0), c.getLong(1), c.getString(2), c.getDouble(3), c.getLong(4));
+            }
+        }
+        return null;
+    }
+
+    public List<Worker> getWorkersForTask(long taskId) {
+        List<Worker> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT id, task_id, name, daily_wage, created_at FROM workers WHERE task_id = ? ORDER BY name COLLATE NOCASE ASC",
+                new String[]{String.valueOf(taskId)})) {
+            while (c.moveToNext()) {
+                list.add(new Worker(c.getLong(0), c.getLong(1), c.getString(2), c.getDouble(3), c.getLong(4)));
+            }
+        }
+        return list;
+    }
+
+    public List<Worker> getAllWorkers() {
+        List<Worker> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT id, task_id, name, daily_wage, created_at FROM workers ORDER BY id ASC", null)) {
+            while (c.moveToNext()) {
+                list.add(new Worker(c.getLong(0), c.getLong(1), c.getString(2), c.getDouble(3), c.getLong(4)));
+            }
+        }
+        return list;
+    }
+
+    // ==================== ATTENDANCE ====================
+
+    public void setAttendance(long taskId, long workerId, String workDate, int status, double wageSnapshot) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("task_id", taskId);
+        cv.put("worker_id", workerId);
+        cv.put("work_date", workDate);
+        cv.put("status", status);
+        cv.put("wage_snapshot", wageSnapshot);
+        db.insertWithOnConflict("attendance", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void clearAttendance(long workerId, String workDate) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("attendance", "worker_id = ? AND work_date = ?", new String[]{String.valueOf(workerId), workDate});
+    }
+
+    public void deleteAttendanceById(long attendanceId) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("attendance", "id = ?", new String[]{String.valueOf(attendanceId)});
+    }
+
+    public void markAllWorkersForDate(long taskId, String workDate, int status) {
+        List<Worker> workers = getWorkersForTask(taskId);
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            for (Worker w : workers) {
+                ContentValues cv = new ContentValues();
+                cv.put("task_id", taskId);
+                cv.put("worker_id", w.id);
+                cv.put("work_date", workDate);
+                cv.put("status", status);
+                cv.put("wage_snapshot", w.dailyWage);
+                db.insertWithOnConflict("attendance", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void clearAllForDate(long taskId, String workDate) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("attendance", "task_id = ? AND work_date = ?", new String[]{String.valueOf(taskId), workDate});
+    }
+
+    public Map<Long, AttendanceRecord> getAttendanceMapForTaskAndDate(long taskId, String workDate) {
+        Map<Long, AttendanceRecord> map = new HashMap<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot FROM attendance WHERE task_id = ? AND work_date = ?",
+                new String[]{String.valueOf(taskId), workDate})) {
+            while (c.moveToNext()) {
+                AttendanceRecord rec = new AttendanceRecord(
+                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getInt(4), c.getDouble(5));
+                map.put(rec.workerId, rec);
+            }
+        }
+        return map;
+    }
+
+    public List<AttendanceRecord> getAttendanceForWorker(long workerId) {
+        List<AttendanceRecord> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot FROM attendance WHERE worker_id = ? ORDER BY work_date DESC, id DESC",
+                new String[]{String.valueOf(workerId)})) {
+            while (c.moveToNext()) {
+                list.add(new AttendanceRecord(
+                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getInt(4), c.getDouble(5)));
+            }
+        }
+        return list;
+    }
+
+    public List<AttendanceRecord> getAttendanceForTask(long taskId) {
+        List<AttendanceRecord> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot FROM attendance WHERE task_id = ? ORDER BY work_date DESC, worker_id ASC",
+                new String[]{String.valueOf(taskId)})) {
+            while (c.moveToNext()) {
+                list.add(new AttendanceRecord(
+                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getInt(4), c.getDouble(5)));
+            }
+        }
+        return list;
+    }
+
+    public List<AttendanceRecord> getAllAttendanceRecords() {
+        List<AttendanceRecord> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT id, task_id, worker_id, work_date, status, wage_snapshot FROM attendance ORDER BY id ASC", null)) {
+            while (c.moveToNext()) {
+                list.add(new AttendanceRecord(
+                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getInt(4), c.getDouble(5)));
+            }
+        }
+        return list;
+    }
+
+    // ==================== PAYMENTS ====================
+
+    public long insertPayment(long taskId, long workerId, String payDate, double amount, String note) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("task_id", taskId);
+        cv.put("worker_id", workerId);
+        cv.put("pay_date", payDate);
+        cv.put("amount", amount);
+        cv.put("note", note == null ? "" : note.trim());
+        cv.put("created_at", System.currentTimeMillis());
+        return db.insert("payments", null, cv);
+    }
+
+    public void deletePayment(long paymentId) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("payments", "id = ?", new String[]{String.valueOf(paymentId)});
+    }
+
+    public List<PaymentRecord> getPaymentsForWorker(long workerId) {
+        List<PaymentRecord> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT id, task_id, worker_id, pay_date, amount, note, created_at FROM payments WHERE worker_id = ? ORDER BY pay_date DESC, id DESC",
+                new String[]{String.valueOf(workerId)})) {
+            while (c.moveToNext()) {
+                list.add(new PaymentRecord(
+                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getDouble(4), c.getString(5), c.getLong(6)));
+            }
+        }
+        return list;
+    }
+
+    public List<PaymentRecord> getAllPayments() {
+        List<PaymentRecord> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT id, task_id, worker_id, pay_date, amount, note, created_at FROM payments ORDER BY id ASC", null)) {
+            while (c.moveToNext()) {
+                list.add(new PaymentRecord(
+                        c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getDouble(4), c.getString(5), c.getLong(6)));
+            }
+        }
+        return list;
+    }
+
+    // ==================== SUMMARIES & DASHBOARD ====================
+
+    public List<WorkerSummary> getWorkerSummariesForTask(long taskId) {
+        List<Worker> workers = getWorkersForTask(taskId);
+        Map<Long, WorkerSummary> map = new HashMap<>();
+        List<WorkerSummary> ordered = new ArrayList<>(workers.size());
+        for (Worker w : workers) {
+            WorkerSummary ws = new WorkerSummary(w);
+            map.put(w.id, ws);
+            ordered.add(ws);
+        }
+
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT worker_id, "
+                        + "SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END), "
+                        + "SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END), "
+                        + "SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), "
+                        + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END), 0) "
+                        + "FROM attendance WHERE task_id = ? GROUP BY worker_id",
+                new String[]{String.valueOf(taskId)})) {
+            while (c.moveToNext()) {
+                WorkerSummary ws = map.get(c.getLong(0));
+                if (ws != null) {
+                    ws.fullDays = c.getInt(1);
+                    ws.halfDays = c.getInt(2);
+                    ws.absentDays = c.getInt(3);
+                    ws.totalEarned = c.getDouble(4);
+                }
+            }
+        }
+
+        try (Cursor c = db.rawQuery(
+                "SELECT worker_id, COALESCE(SUM(amount), 0) FROM payments WHERE task_id = ? GROUP BY worker_id",
+                new String[]{String.valueOf(taskId)})) {
+            while (c.moveToNext()) {
+                WorkerSummary ws = map.get(c.getLong(0));
+                if (ws != null) {
+                    ws.totalPaid = c.getDouble(1);
+                }
+            }
+        }
+
+        return ordered;
+    }
+
+    public WorkerSummary getWorkerSummary(long workerId) {
+        Worker worker = getWorkerById(workerId);
+        if (worker == null) return null;
+        WorkerSummary ws = new WorkerSummary(worker);
+        SQLiteDatabase db = getReadableDatabase();
+
+        try (Cursor c = db.rawQuery(
+                "SELECT "
+                        + "COALESCE(SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END), 0), "
+                        + "COALESCE(SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END), 0), "
+                        + "COALESCE(SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), 0), "
+                        + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END), 0) "
+                        + "FROM attendance WHERE worker_id = ?",
+                new String[]{String.valueOf(workerId)})) {
+            if (c.moveToFirst()) {
+                ws.fullDays = c.getInt(0);
+                ws.halfDays = c.getInt(1);
+                ws.absentDays = c.getInt(2);
+                ws.totalEarned = c.getDouble(3);
+            }
+        }
+
+        try (Cursor c = db.rawQuery(
+                "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE worker_id = ?",
+                new String[]{String.valueOf(workerId)})) {
+            if (c.moveToFirst()) {
+                ws.totalPaid = c.getDouble(0);
+            }
+        }
+
+        return ws;
+    }
+
+    public TaskSummary getTaskSummary(Task task, String startDate, String endDate) {
+        TaskSummary summary = new TaskSummary(task);
+        SQLiteDatabase db = getReadableDatabase();
+
+        try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM workers WHERE task_id = ?",
+                new String[]{String.valueOf(task.id)})) {
+            if (c.moveToFirst()) {
+                summary.totalWorkers = c.getInt(0);
+            }
+        }
+
+        boolean hasDateFilter = startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty();
+        String attSql = "SELECT "
+                + "COUNT(DISTINCT CASE WHEN status IN (1, 2) THEN worker_id END), "
+                + "COALESCE(SUM(CASE WHEN status = 2 THEN 1.0 WHEN status = 1 THEN 0.5 ELSE 0.0 END), 0), "
+                + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END), 0) "
+                + "FROM attendance WHERE task_id = ?"
+                + (hasDateFilter ? " AND work_date >= ? AND work_date <= ?" : "");
+        String[] attArgs = hasDateFilter
+                ? new String[]{String.valueOf(task.id), startDate, endDate}
+                : new String[]{String.valueOf(task.id)};
+
+        try (Cursor c = db.rawQuery(attSql, attArgs)) {
+            if (c.moveToFirst()) {
+                summary.workersWorked = c.getInt(0);
+                summary.totalEffectiveDays = c.getDouble(1);
+                summary.totalExpense = c.getDouble(2);
+            }
+        }
+
+        String paySql = "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE task_id = ?"
+                + (hasDateFilter ? " AND pay_date >= ? AND pay_date <= ?" : "");
+        try (Cursor c = db.rawQuery(paySql, attArgs)) {
+            if (c.moveToFirst()) {
+                summary.totalPaid = c.getDouble(0);
+            }
+        }
+
+        return summary;
+    }
+
+    public DashboardSummary getDashboardSummary(Long filterTaskId, String startDate, String endDate) {
+        DashboardSummary dash = new DashboardSummary();
+        List<Task> tasks;
+        if (filterTaskId != null && filterTaskId > 0) {
+            Task t = getTaskById(filterTaskId);
+            tasks = new ArrayList<>();
+            if (t != null) tasks.add(t);
+        } else {
+            tasks = getAllTasks();
+        }
+
+        for (Task t : tasks) {
+            TaskSummary ts = getTaskSummary(t, startDate, endDate);
+            dash.taskSummaries.add(ts);
+            dash.totalExpense += ts.totalExpense;
+            dash.totalPaid += ts.totalPaid;
+            dash.workersWorked += ts.workersWorked;
+            dash.totalRegisteredWorkers += ts.totalWorkers;
+            dash.totalEffectiveDays += ts.totalEffectiveDays;
+        }
+        return dash;
+    }
+
+    // ==================== BACKUP RESTORE ====================
+
+    public void restoreFromBackup(List<Task> tasks,
+                                  List<Worker> workers,
+                                  List<AttendanceRecord> attendanceList,
+                                  List<PaymentRecord> paymentList) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete("payments", null, null);
+            db.delete("attendance", null, null);
+            db.delete("workers", null, null);
+            db.delete("tasks", null, null);
+
+            for (Task t : tasks) {
+                ContentValues cv = new ContentValues();
+                cv.put("id", t.id);
+                cv.put("name", t.name);
+                cv.put("season_note", t.seasonNote);
+                cv.put("created_at", t.createdAt);
+                db.insertOrThrow("tasks", null, cv);
+            }
+            for (Worker w : workers) {
+                ContentValues cv = new ContentValues();
+                cv.put("id", w.id);
+                cv.put("task_id", w.taskId);
+                cv.put("name", w.name);
+                cv.put("daily_wage", w.dailyWage);
+                cv.put("created_at", w.createdAt);
+                db.insertOrThrow("workers", null, cv);
+            }
+            for (AttendanceRecord a : attendanceList) {
+                ContentValues cv = new ContentValues();
+                cv.put("id", a.id);
+                cv.put("task_id", a.taskId);
+                cv.put("worker_id", a.workerId);
+                cv.put("work_date", a.workDate);
+                cv.put("status", a.status);
+                cv.put("wage_snapshot", a.wageSnapshot);
+                db.insertOrThrow("attendance", null, cv);
+            }
+            for (PaymentRecord p : paymentList) {
+                ContentValues cv = new ContentValues();
+                cv.put("id", p.id);
+                cv.put("task_id", p.taskId);
+                cv.put("worker_id", p.workerId);
+                cv.put("pay_date", p.payDate);
+                cv.put("amount", p.amount);
+                cv.put("note", p.note);
+                cv.put("created_at", p.createdAt);
+                db.insertOrThrow("payments", null, cv);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+}
