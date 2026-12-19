@@ -242,4 +242,32 @@
     <string name="pdf_footer_author">Manish Choudhary</string>
     <string name="pdf_footer_repo">https://github.com/MrManiesh/KhetLedger</string>
     <string name="pdf_page_fmt">पृष्ठ %1$d / %2$d</string>
+
+    <!-- PDF Statements (Date Range & Per Task) -->
+    <string name="get_statement_pdf">स्टेटमेंट PDF निकालें</string>
+    <string name="pdf_statements_title">PDF खेत स्टेटमेंट</string>
+    <string name="pdf_statements_desc">सभी कामों या किसी एक काम के लिए, पूरे समय या तय तारीख़ से तारीख़ तक का रंगीन PDF स्टेटमेंट बनाएं।</string>
+    <string name="statement_dialog_title">PDF स्टेटमेंट बनाएं</string>
+    <string name="statement_scope_label">काम चुनें</string>
+    <string name="statement_period_label">अवधि</string>
+    <string name="statement_all_dates">पूरी तारीख़ें</string>
+    <string name="statement_date_range">तारीख़ से तारीख़</string>
+    <string name="statement_include_daily">रोज़ की हाज़िरी सूची भी जोड़ें</string>
+    <string name="view_btn">देखें</string>
+    <string name="share_btn">भेजें</string>
+    <string name="save_btn">सेव करें</string>
+    <string name="statement_pdf_saved">PDF स्टेटमेंट सेव हो गया।</string>
+    <string name="statement_subject">KhetLedger स्टेटमेंट</string>
+    <string name="export_chooser_title">रिपोर्ट निकालें</string>
+    <string name="export_task_pdf">PDF स्टेटमेंट (यह काम / तारीख़ें)</string>
+    <string name="export_task_csv">CSV स्प्रेडशीट रिपोर्ट</string>
+    <string name="pdf_statement_badge">खेत स्टेटमेंट</string>
+    <string name="pdf_sec_worker_summary">मज़दूर के अनुसार सारांश</string>
+    <string name="pdf_no_worker_activity">इस अवधि में कोई कार्य दर्ज नहीं मिला।</string>
+    <string name="pdf_single_task_scope">काम का स्टेटमेंट</string>
+    <string name="pdf_tasks_count_fmt">%1$d काम शामिल</string>
+    <string name="pdf_col_task">काम</string>
+    <string name="pdf_col_workers">मज़दूर</string>
+    <string name="pdf_col_days">दिन</string>
+    <string name="pdf_col_worker">मज़दूर</string>
 </resources>

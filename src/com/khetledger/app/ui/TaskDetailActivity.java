@@ -24,6 +24,7 @@ import android.widget.Toast;
 import com.khetledger.app.R;
 import com.khetledger.app.db.DatabaseHelper;
 import com.khetledger.app.model.AttendanceRecord;
+import com.khetledger.app.model.StatementData;
 import com.khetledger.app.model.Task;
 import com.khetledger.app.model.TaskSummary;
 import com.khetledger.app.model.Worker;
@@ -48,6 +49,7 @@ public class TaskDetailActivity extends Activity {
 
     public static final String EXTRA_TASK_ID = "extra_task_id";
     private static final int REQ_EXPORT_TASK_CSV = 2001;
+    private static final int REQ_SAVE_TASK_STATEMENT_PDF = 2002;
 
     private static final int SUBTAB_ATTENDANCE = 0;
     private static final int SUBTAB_LEDGER = 1;
@@ -64,6 +66,7 @@ public class TaskDetailActivity extends Activity {
     private String selectedDate = DateUtils.todayIso();
     private String searchQuery = "";
     private int sortMode = SORT_NAME;
+    private StatementData pendingStatementData;
 
     // Header & summary
     private TextView tvTaskName, tvTaskSeason;
@@ -151,7 +154,7 @@ public class TaskDetailActivity extends Activity {
 
     private void setupListeners() {
         findViewById(R.id.btnBackTask).setOnClickListener(v -> finish());
-        findViewById(R.id.btnExportTaskCsv).setOnClickListener(v -> startExportTaskCsv());
+        findViewById(R.id.btnExportTaskCsv).setOnClickListener(v -> showExportChooser());
         findViewById(R.id.btnTaskDetailMenu).setOnClickListener(this::showTaskDetailMenu);
 
         tabAttendance.setOnClickListener(v -> switchSubTab(SUBTAB_ATTENDANCE));
@@ -218,7 +221,8 @@ public class TaskDetailActivity extends Activity {
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenu().add(0, 1, 0, R.string.edit_task);
         popup.getMenu().add(0, 2, 1, R.string.copy_workers_from_other);
-        popup.getMenu().add(0, 3, 2, currentTask.isArchived ? R.string.move_to_active_tasks : R.string.mark_task_completed);
+        popup.getMenu().add(0, 3, 2, R.string.export_task_pdf);
+        popup.getMenu().add(0, 4, 3, currentTask.isArchived ? R.string.move_to_active_tasks : R.string.mark_task_completed);
         popup.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == 1) {
@@ -226,6 +230,8 @@ public class TaskDetailActivity extends Activity {
             } else if (id == 2) {
                 showCopyWorkersDialog();
             } else if (id == 3) {
+                openTaskStatementDialog();
+            } else if (id == 4) {
                 boolean nextArchived = !currentTask.isArchived;
                 db.setTaskArchived(taskId, nextArchived);
                 currentTask = db.getTaskById(taskId);
@@ -848,6 +854,36 @@ public class TaskDetailActivity extends Activity {
         dialog.show();
     }
 
+    private void showExportChooser() {
+        String[] options = new String[]{
+                getString(R.string.export_task_pdf),
+                getString(R.string.export_task_csv)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.export_chooser_title)
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        openTaskStatementDialog();
+                    } else {
+                        startExportTaskCsv();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void openTaskStatementDialog() {
+        StatementHelper.showStatementDialog(this, db, taskId, null, null,
+                (data, suggestedName) -> {
+                    pendingStatementData = data;
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/pdf");
+                    intent.putExtra(Intent.EXTRA_TITLE, suggestedName);
+                    startActivityForResult(intent, REQ_SAVE_TASK_STATEMENT_PDF);
+                });
+    }
+
     private void startExportTaskCsv() {
         String safeName = currentTask.name.toLowerCase(Locale.US).replaceAll("[^a-z0-9]+", "_");
         if (safeName.isEmpty()) safeName = "task";
@@ -861,8 +897,9 @@ public class TaskDetailActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_EXPORT_TASK_CSV && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            Uri uri = data.getData();
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (requestCode == REQ_EXPORT_TASK_CSV) {
             try {
                 String csv = ExportImportUtils.buildTaskDetailCsv(db, taskId);
                 ExportImportUtils.writeTextToUri(getContentResolver(), uri, csv);
@@ -870,6 +907,9 @@ public class TaskDetailActivity extends Activity {
             } catch (Exception e) {
                 Toast.makeText(this, getString(R.string.export_failed, e.getMessage()), Toast.LENGTH_LONG).show();
             }
+        } else if (requestCode == REQ_SAVE_TASK_STATEMENT_PDF && pendingStatementData != null) {
+            StatementHelper.writeStatementToUri(this, uri, pendingStatementData);
+            pendingStatementData = null;
         }
     }
 }

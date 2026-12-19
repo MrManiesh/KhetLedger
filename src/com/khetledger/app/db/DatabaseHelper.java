@@ -9,6 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import com.khetledger.app.model.AttendanceRecord;
 import com.khetledger.app.model.DashboardSummary;
 import com.khetledger.app.model.PaymentRecord;
+import com.khetledger.app.model.StatementData;
 import com.khetledger.app.model.Task;
 import com.khetledger.app.model.TaskSummary;
 import com.khetledger.app.model.Worker;
@@ -466,6 +467,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     // ==================== SUMMARIES & DASHBOARD ====================
 
     public List<WorkerSummary> getWorkerSummariesForTask(long taskId) {
+        return getWorkerSummariesForTask(taskId, null, null);
+    }
+
+    public List<WorkerSummary> getWorkerSummariesForTask(long taskId, String startDate, String endDate) {
         List<Worker> workers = getWorkersForTask(taskId);
         Map<Long, WorkerSummary> map = new HashMap<>();
         List<WorkerSummary> ordered = new ArrayList<>(workers.size());
@@ -475,6 +480,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             ordered.add(ws);
         }
 
+        boolean hasDateFilter = startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty();
+        String[] args = hasDateFilter
+                ? new String[]{String.valueOf(taskId), startDate, endDate}
+                : new String[]{String.valueOf(taskId)};
+
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.rawQuery(
                 "SELECT worker_id, "
@@ -483,8 +493,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         + "SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), "
                         + "COALESCE(SUM(extra_amount), 0), "
                         + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END + extra_amount), 0) "
-                        + "FROM attendance WHERE task_id = ? GROUP BY worker_id",
-                new String[]{String.valueOf(taskId)})) {
+                        + "FROM attendance WHERE task_id = ?"
+                        + (hasDateFilter ? " AND work_date >= ? AND work_date <= ?" : "")
+                        + " GROUP BY worker_id",
+                args)) {
             while (c.moveToNext()) {
                 WorkerSummary ws = map.get(c.getLong(0));
                 if (ws != null) {
@@ -498,8 +510,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         try (Cursor c = db.rawQuery(
-                "SELECT worker_id, COALESCE(SUM(amount), 0) FROM payments WHERE task_id = ? GROUP BY worker_id",
-                new String[]{String.valueOf(taskId)})) {
+                "SELECT worker_id, COALESCE(SUM(amount), 0) FROM payments WHERE task_id = ?"
+                        + (hasDateFilter ? " AND pay_date >= ? AND pay_date <= ?" : "")
+                        + " GROUP BY worker_id",
+                args)) {
             while (c.moveToNext()) {
                 WorkerSummary ws = map.get(c.getLong(0));
                 if (ws != null) {
@@ -608,6 +622,83 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             dash.totalEffectiveDays += ts.totalEffectiveDays;
         }
         return dash;
+    }
+
+    public StatementData getStatementData(Long filterTaskId, String startDate, String endDate, boolean includeDailyAttendance) {
+        StatementData data = new StatementData();
+        data.startDate = startDate;
+        data.endDate = endDate;
+        if (filterTaskId != null && filterTaskId > 0) {
+            data.singleTask = getTaskById(filterTaskId);
+        }
+        data.summary = getDashboardSummary(filterTaskId, startDate, endDate);
+
+        boolean hasDateFilter = startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty();
+        for (TaskSummary ts : data.summary.taskSummaries) {
+            List<WorkerSummary> wList = getWorkerSummariesForTask(ts.task.id, startDate, endDate);
+            for (WorkerSummary ws : wList) {
+                if (hasDateFilter && ws.fullDays == 0 && ws.halfDays == 0 && ws.absentDays == 0
+                        && Math.abs(ws.totalPaid) < 0.005 && Math.abs(ws.totalExtra) < 0.005) {
+                    continue;
+                }
+                data.workerRows.add(new StatementData.WorkerRow(ts.task.name, ws));
+            }
+        }
+
+        SQLiteDatabase db = getReadableDatabase();
+        List<String> payArgsList = new ArrayList<>();
+        StringBuilder paySql = new StringBuilder(
+                "SELECT t.name, w.name, p.id, p.task_id, p.worker_id, p.pay_date, p.amount, p.note, p.created_at "
+                        + "FROM payments p "
+                        + "JOIN tasks t ON p.task_id = t.id "
+                        + "JOIN workers w ON p.worker_id = w.id WHERE 1=1");
+        if (filterTaskId != null && filterTaskId > 0) {
+            paySql.append(" AND p.task_id = ?");
+            payArgsList.add(String.valueOf(filterTaskId));
+        }
+        if (hasDateFilter) {
+            paySql.append(" AND p.pay_date >= ? AND p.pay_date <= ?");
+            payArgsList.add(startDate);
+            payArgsList.add(endDate);
+        }
+        paySql.append(" ORDER BY p.pay_date DESC, p.id DESC");
+        try (Cursor c = db.rawQuery(paySql.toString(), payArgsList.toArray(new String[0]))) {
+            while (c.moveToNext()) {
+                PaymentRecord rec = new PaymentRecord(
+                        c.getLong(2), c.getLong(3), c.getLong(4), c.getString(5),
+                        c.getDouble(6), c.getString(7), c.getLong(8));
+                data.paymentRows.add(new StatementData.PaymentRow(c.getString(0), c.getString(1), rec));
+            }
+        }
+
+        if (includeDailyAttendance) {
+            List<String> attArgsList = new ArrayList<>();
+            StringBuilder attSql = new StringBuilder(
+                    "SELECT t.name, w.name, a.id, a.task_id, a.worker_id, a.work_date, a.status, a.wage_snapshot, a.extra_amount, a.extra_note "
+                            + "FROM attendance a "
+                            + "JOIN tasks t ON a.task_id = t.id "
+                            + "JOIN workers w ON a.worker_id = w.id WHERE 1=1");
+            if (filterTaskId != null && filterTaskId > 0) {
+                attSql.append(" AND a.task_id = ?");
+                attArgsList.add(String.valueOf(filterTaskId));
+            }
+            if (hasDateFilter) {
+                attSql.append(" AND a.work_date >= ? AND a.work_date <= ?");
+                attArgsList.add(startDate);
+                attArgsList.add(endDate);
+            }
+            attSql.append(" ORDER BY a.work_date DESC, t.name ASC, w.name COLLATE NOCASE ASC");
+            try (Cursor c = db.rawQuery(attSql.toString(), attArgsList.toArray(new String[0]))) {
+                while (c.moveToNext()) {
+                    AttendanceRecord rec = new AttendanceRecord(
+                            c.getLong(2), c.getLong(3), c.getLong(4), c.getString(5),
+                            c.getInt(6), c.getDouble(7), c.getDouble(8), c.getString(9));
+                    data.attendanceRows.add(new StatementData.AttendanceRow(c.getString(0), c.getString(1), rec));
+                }
+            }
+        }
+
+        return data;
     }
 
     // ==================== BACKUP RESTORE ====================

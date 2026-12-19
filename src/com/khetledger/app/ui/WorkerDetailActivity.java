@@ -2,7 +2,6 @@ package com.khetledger.app.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -147,30 +146,14 @@ public class WorkerDetailActivity extends Activity {
                     } else if (which == 1) {
                         try {
                             Uri pdfUri = WorkerSlipHelper.generateCachedPdfUri(this, parentTask, summary, logs, payments);
-                            Intent viewIntent = new Intent(Intent.ACTION_VIEW);
-                            viewIntent.setDataAndType(pdfUri, "application/pdf");
-                            viewIntent.setClipData(android.content.ClipData.newRawUri("", pdfUri));
-                            viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            Intent chooser = Intent.createChooser(viewIntent, getString(R.string.view_pdf_file));
-                            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            startActivity(chooser);
-                        } catch (ActivityNotFoundException e) {
-                            Toast.makeText(this, R.string.no_pdf_app, Toast.LENGTH_LONG).show();
+                            StatementHelper.openPdfUri(this, pdfUri);
                         } catch (Exception e) {
                             Toast.makeText(this, getString(R.string.op_failed, e.getMessage()), Toast.LENGTH_LONG).show();
                         }
                     } else if (which == 2) {
                         try {
                             Uri pdfUri = WorkerSlipHelper.generateCachedPdfUri(this, parentTask, summary, logs, payments);
-                            Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                            shareIntent.setType("application/pdf");
-                            shareIntent.putExtra(Intent.EXTRA_STREAM, pdfUri);
-                            shareIntent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.wage_slip_subject, summary.worker.name));
-                            shareIntent.setClipData(android.content.ClipData.newRawUri("", pdfUri));
-                            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            Intent chooser = Intent.createChooser(shareIntent, getString(R.string.share_slip_title));
-                            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            startActivity(chooser);
+                            StatementHelper.sharePdfUri(this, pdfUri, getString(R.string.wage_slip_subject, summary.worker.name));
                         } catch (Exception e) {
                             Toast.makeText(this, getString(R.string.op_failed, e.getMessage()), Toast.LENGTH_LONG).show();
                         }

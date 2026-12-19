@@ -242,4 +242,32 @@
     <string name="pdf_footer_author">Manish Choudhary</string>
     <string name="pdf_footer_repo">https://github.com/MrManiesh/KhetLedger</string>
     <string name="pdf_page_fmt">Page %1$d of %2$d</string>
+
+    <!-- PDF Statements (Date Range & Per Task) -->
+    <string name="get_statement_pdf">Get Statement (PDF)</string>
+    <string name="pdf_statements_title">PDF Field Statements</string>
+    <string name="pdf_statements_desc">Generate a multi-colour PDF statement for all tasks or a specific task, for all dates or a custom From–To date range.</string>
+    <string name="statement_dialog_title">Generate PDF Statement</string>
+    <string name="statement_scope_label">Task / Scope</string>
+    <string name="statement_period_label">Period</string>
+    <string name="statement_all_dates">All Dates</string>
+    <string name="statement_date_range">From – To Dates</string>
+    <string name="statement_include_daily">Include day-by-day attendance log</string>
+    <string name="view_btn">View</string>
+    <string name="share_btn">Share</string>
+    <string name="save_btn">Save</string>
+    <string name="statement_pdf_saved">PDF statement saved.</string>
+    <string name="statement_subject">KhetLedger Statement</string>
+    <string name="export_chooser_title">Export Task Report</string>
+    <string name="export_task_pdf">PDF Statement (This Task / Dates)</string>
+    <string name="export_task_csv">CSV Spreadsheet Report</string>
+    <string name="pdf_statement_badge">FIELD STATEMENT</string>
+    <string name="pdf_sec_worker_summary">WORKER-WISE SUMMARY</string>
+    <string name="pdf_no_worker_activity">No worker activity found for this period.</string>
+    <string name="pdf_single_task_scope">Task Statement</string>
+    <string name="pdf_tasks_count_fmt">%1$d task(s) included</string>
+    <string name="pdf_col_task">Task</string>
+    <string name="pdf_col_workers">Workers</string>
+    <string name="pdf_col_days">Days</string>
+    <string name="pdf_col_worker">Worker</string>
 </resources>

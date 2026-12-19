@@ -21,6 +21,7 @@ import android.widget.Toast;
 import com.khetledger.app.R;
 import com.khetledger.app.db.DatabaseHelper;
 import com.khetledger.app.model.DashboardSummary;
+import com.khetledger.app.model.StatementData;
 import com.khetledger.app.model.Task;
 import com.khetledger.app.model.TaskSummary;
 import com.khetledger.app.util.DateUtils;
@@ -39,6 +40,7 @@ public class MainActivity extends Activity {
     private static final int REQ_EXPORT_ALL_CSV = 1001;
     private static final int REQ_EXPORT_JSON = 1002;
     private static final int REQ_RESTORE_JSON = 1003;
+    private static final int REQ_SAVE_STATEMENT_PDF = 1004;
 
     private static final String STATE_TAB = "state_tab";
     private static final String STATE_SHOW_COMPLETED = "state_show_completed";
@@ -81,6 +83,7 @@ public class MainActivity extends Activity {
     private String customFromIso = DateUtils.startOfMonthIso();
     private String customToIso = DateUtils.todayIso();
     private boolean suppressSpinnerEvents = false;
+    private StatementData pendingStatementData;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -245,6 +248,11 @@ public class MainActivity extends Activity {
 
         findViewById(R.id.tvDashGoTasks).setOnClickListener(v -> showTaskDialog(null));
         findViewById(R.id.btnDashCreateFirstTask).setOnClickListener(v -> showTaskDialog(null));
+        findViewById(R.id.btnDashStatementPdf).setOnClickListener(v -> {
+            String[] range = resolveDateRange();
+            Long filterId = selectedTaskFilterId > 0 ? selectedTaskFilterId : null;
+            openStatementDialog(filterId, range[0], range[1]);
+        });
     }
 
     private void updateCustomDateLabels() {
@@ -265,6 +273,8 @@ public class MainActivity extends Activity {
     }
 
     private void setupBackupActions() {
+        findViewById(R.id.btnBackupStatementPdf).setOnClickListener(v -> openStatementDialog(null, null, null));
+
         findViewById(R.id.btnExportAllCsv).setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -315,10 +325,25 @@ public class MainActivity extends Activity {
                 ExportImportUtils.restoreJsonBackup(db, content);
                 Toast.makeText(this, R.string.backup_restored, Toast.LENGTH_LONG).show();
                 refreshAll();
+            } else if (requestCode == REQ_SAVE_STATEMENT_PDF && pendingStatementData != null) {
+                StatementHelper.writeStatementToUri(this, uri, pendingStatementData);
+                pendingStatementData = null;
             }
         } catch (Exception e) {
             Toast.makeText(this, getString(R.string.op_failed, e.getMessage()), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void openStatementDialog(Long initialTaskId, String startIso, String endIso) {
+        StatementHelper.showStatementDialog(this, db, initialTaskId, startIso, endIso,
+                (data, suggestedName) -> {
+                    pendingStatementData = data;
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/pdf");
+                    intent.putExtra(Intent.EXTRA_TITLE, suggestedName);
+                    startActivityForResult(intent, REQ_SAVE_STATEMENT_PDF);
+                });
     }
 
     private void refreshAll() {
