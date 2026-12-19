@@ -60,13 +60,25 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 
 ## Screenshots
 
-| Dashboard | Field Tasks &amp; Seasons | Daily Attendance |
+### Core App &amp; Multi-Language
+| Dashboard &amp; Task Filters | English &amp; Hindi Language Switcher | Active &amp; Completed Tasks |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/01_dashboard.jpg" width="240" alt="Dashboard" /> | <img src="docs/screenshots/02_tasks.jpg" width="240" alt="Tasks" /> | <img src="docs/screenshots/03_daily_attendance.jpg" width="240" alt="Daily Attendance" /> |
+| <img src="docs/screenshots/01_dashboard.jpg" width="240" alt="Dashboard" /> | <img src="docs/screenshots/02_language_switcher.jpg" width="240" alt="Language Switcher" /> | <img src="docs/screenshots/03_tasks_active_completed.jpg" width="240" alt="Active and Completed Tasks" /> |
 
-| Workers &amp; Wages Ledger | Export &amp; Backup |
-| :---: | :---: |
-| <img src="docs/screenshots/04_workers_wages.jpg" width="240" alt="Workers & Wages" /> | <img src="docs/screenshots/05_export_backup.jpg" width="240" alt="Export & Backup" /> |
+### Attendance, Search/Sort &amp; Worker Ledger
+| Daily Attendance &amp; Overtime (`+₹50`) | Workers, Copy &amp; Bulk Settle | Task Options Menu |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/04_daily_attendance.jpg" width="240" alt="Daily Attendance" /> | <img src="docs/screenshots/05_workers_wages.jpg" width="240" alt="Workers and Wages" /> | <img src="docs/screenshots/10_task_menu.jpg" width="240" alt="Task Menu" /> |
+
+### Per-Worker Wage Slips &amp; Multi-Colour Receipt PDF
+| Worker Ledger &amp; History | Share Slip Options | Multi-Colour Wage Receipt PDF |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/06_worker_detail.jpg" width="240" alt="Worker Detail" /> | <img src="docs/screenshots/07_share_slip_options.jpg" width="240" alt="Share Wage Slip Options" /> | <img src="docs/screenshots/08_worker_receipt_pdf.jpg" width="240" alt="Worker Wage Receipt PDF" /> |
+
+### Date-Range / Per-Task Statements &amp; Offline Backup
+| Export &amp; Backup Tab | Per-Task Export Chooser | Generate Statement Dialog | Multi-Colour Field Statement PDF |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/11_export_backup.jpg" width="210" alt="Export and Backup" /> | <img src="docs/screenshots/09_task_export_options.jpg" width="210" alt="Task Export Options" /> | <img src="docs/screenshots/12_statement_dialog.jpg" width="210" alt="Generate PDF Statement Dialog" /> | <img src="docs/screenshots/13_statement_pdf.jpg" width="210" alt="Field Statement PDF" /> |
 
 ---
 
