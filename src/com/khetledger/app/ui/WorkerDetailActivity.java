@@ -2,8 +2,10 @@ package com.khetledger.app.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -26,6 +28,7 @@ import com.khetledger.app.util.FormatUtils;
 import com.khetledger.app.util.LocaleHelper;
 import com.khetledger.app.util.WorkerSlipHelper;
 
+import java.io.OutputStream;
 import java.util.List;
 
 /**
@@ -34,6 +37,7 @@ import java.util.List;
 public class WorkerDetailActivity extends Activity {
 
     public static final String EXTRA_WORKER_ID = "extra_worker_id";
+    private static final int REQ_SAVE_PDF_SLIP = 3001;
 
     private DatabaseHelper db;
     private long workerId;
@@ -126,7 +130,9 @@ public class WorkerDetailActivity extends Activity {
         final List<AttendanceRecord> logs = db.getAttendanceForWorker(workerId);
         String[] choices = new String[]{
                 getString(R.string.share_as_text),
-                getString(R.string.print_save_pdf)
+                getString(R.string.view_pdf_file),
+                getString(R.string.share_pdf_file),
+                getString(R.string.save_pdf_file)
         };
         new AlertDialog.Builder(this)
                 .setTitle(R.string.share_slip_title)
@@ -138,12 +144,63 @@ public class WorkerDetailActivity extends Activity {
                         sendIntent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.wage_slip_subject, summary.worker.name));
                         sendIntent.putExtra(Intent.EXTRA_TEXT, text);
                         startActivity(Intent.createChooser(sendIntent, getString(R.string.share_slip_title)));
-                    } else {
-                        WorkerSlipHelper.printOrSavePdfSlip(this, parentTask, summary, logs, payments);
+                    } else if (which == 1) {
+                        try {
+                            Uri pdfUri = WorkerSlipHelper.generateCachedPdfUri(this, parentTask, summary, logs, payments);
+                            Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                            viewIntent.setDataAndType(pdfUri, "application/pdf");
+                            viewIntent.setClipData(android.content.ClipData.newRawUri("", pdfUri));
+                            viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            Intent chooser = Intent.createChooser(viewIntent, getString(R.string.view_pdf_file));
+                            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(chooser);
+                        } catch (ActivityNotFoundException e) {
+                            Toast.makeText(this, R.string.no_pdf_app, Toast.LENGTH_LONG).show();
+                        } catch (Exception e) {
+                            Toast.makeText(this, getString(R.string.op_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+                        }
+                    } else if (which == 2) {
+                        try {
+                            Uri pdfUri = WorkerSlipHelper.generateCachedPdfUri(this, parentTask, summary, logs, payments);
+                            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                            shareIntent.setType("application/pdf");
+                            shareIntent.putExtra(Intent.EXTRA_STREAM, pdfUri);
+                            shareIntent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.wage_slip_subject, summary.worker.name));
+                            shareIntent.setClipData(android.content.ClipData.newRawUri("", pdfUri));
+                            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            Intent chooser = Intent.createChooser(shareIntent, getString(R.string.share_slip_title));
+                            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(chooser);
+                        } catch (Exception e) {
+                            Toast.makeText(this, getString(R.string.op_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+                        }
+                    } else if (which == 3) {
+                        Intent createIntent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        createIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                        createIntent.setType("application/pdf");
+                        createIntent.putExtra(Intent.EXTRA_TITLE, WorkerSlipHelper.buildPdfFileName(summary));
+                        startActivityForResult(createIntent, REQ_SAVE_PDF_SLIP);
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_SAVE_PDF_SLIP && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                if (out == null) throw new java.io.IOException("Could not open file");
+                List<PaymentRecord> payments = db.getPaymentsForWorker(workerId);
+                List<AttendanceRecord> logs = db.getAttendanceForWorker(workerId);
+                WorkerSlipHelper.writeReceiptPdf(this, parentTask, summary, logs, payments, out);
+                Toast.makeText(this, R.string.pdf_saved, Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, getString(R.string.op_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void renderPayments() {

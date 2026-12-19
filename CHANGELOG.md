@@ -1,28 +1,19 @@
 # Changelog
 
-All notable changes to **KhetLedger** are documented in this file.
+## Version 1.2 (v1.2.0) - 2026-12-19
+- Added **Multi-Language Support (English & हिन्दी / Hindi)** with **English as the default language**.
+- Added a top-right language switcher (`EN ▾` / `हिं ▾`) persisted locally across restarts.
+- Translated all screens, dialogs, menus, toasts, date prefixes, and shareable text/PDF wage slips (`values/strings.xml` and `values-hi/strings.xml`).
 
-## [1.2.0] - 2026-12-19
+## Version 1.3 (v1.3.0) - 2026-12-19
+- Redesigned the **Wage Slip PDF** into a **multi-colour receipt-style A4 PDF** featuring the **KhetLedger** logo, app header banner, worker/task card, 4-column summary KPI cards, styled payment & attendance tables with coloured status pills, and a footer with **Manish Choudhary** and **https://github.com/MrManiesh/KhetLedger**.
+- Replaced `PrintManager` with direct offline `PdfDocument` generation and a read-only `SlipContentProvider` so **View PDF Receipt**, **Share PDF Receipt**, and **Save PDF Receipt to Phone** work reliably without crashes.
 
-### Added
-- **Multi-Language Support (English & Hindi)**:
-  - **English** is the default language.
-  - Added a top-right language selector (`EN ▾` / `हिं ▾`) to switch anytime between **English** and **हिन्दी (Hindi)**, persisted locally across app restarts.
-  - Translated all screens, dialogs, menus, toasts, date prefixes, and shareable text/PDF worker wage slips (`res/values/strings.xml` and `res/values-hi/strings.xml`), while keeping SQLite ISO dates consistent.
+---
 
-## [1.1.0] - 2026-12-19
-
-### Added
-- **Copy Workers from Another Task**: One-time isolated import of worker names and basic daily wages from another task without linking tasks.
-- **Shareable Worker Wage Slip (Text / PDF)**: Share a formatted worker summary via WhatsApp/SMS or print/save an offline PDF slip.
-- **Active vs. Completed (Archived) Tasks**: Separate Active and Completed tabs in Tasks while preserving all historical totals on the Dashboard and in exports.
-- **Search & Sort for Worker Lists**: Live name search and sorting by *Name (A-Z)*, *Highest Due*, or *Most Days* inside both Daily Attendance and Workers & Wages.
-- **Bulk "Settle Due" Payout**: Record settlement payments across multiple workers with remaining balances in one transaction.
-- **Optional Overtime / Bonus / Deduction**: Long-press any attendance row or tap `± Adj` to add extra pay (`+`) or deductions (`-`) with an optional note, included in CSV/JSON exports.
-
-## [1.0.0] - 2026-12-19
-
-### Added
-- Initial 100% offline Android app in pure Java (`minSdk 24`, `targetSdk 34`) with local SQLite storage (`khetledger.db`).
-- Isolated field tasks/seasons, worker management (Name + Basic Daily Wage `₹`), and one-tap Full Day (`1×`), Half Day (`0.5×`), and Absent (`0×`) daily attendance.
-- Payment/advance tracking, Owner Dashboard with Task & Date Range filters, CSV report exports, and full local JSON backup & restore.
+## Core Features (In Short)
+- **100% Offline & Private**: Pure Java + local SQLite (`khetledger.db`) with zero internet permission.
+- **Isolated Field Tasks & Seasons**: Active & Completed tabs; completely separate workers, attendance, and wage ledgers per task.
+- **Fast Daily Attendance**: One-tap Full (`1×`), Half (`0.5×`), and Absent (`0×`), plus optional Overtime/Bonus (`+`) or Deduction (`-`).
+- **Worker Ledger & Bulk Payout**: Track earned wages, advances/payments, balance due, copy workers across tasks, search/sort lists, and settle dues in bulk.
+- **Wage Slips & Dashboard**: Share text/PDF receipts, filter Dashboard by Task & Date Range, export CSV reports, and backup/restore local JSON files.

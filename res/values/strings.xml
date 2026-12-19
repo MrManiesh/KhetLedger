@@ -198,7 +198,11 @@
     <string name="includes_adj_fmt">Includes Overtime / Adj: %1$s</string>
     <string name="share_slip_title">Share Wage Slip</string>
     <string name="share_as_text">Share as Text (WhatsApp / SMS)</string>
-    <string name="print_save_pdf">Print / Save as PDF</string>
+    <string name="view_pdf_file">View PDF Receipt</string>
+    <string name="share_pdf_file">Share PDF Receipt (WhatsApp / Apps)</string>
+    <string name="save_pdf_file">Save PDF Receipt to Phone</string>
+    <string name="pdf_saved">PDF receipt saved.</string>
+    <string name="no_pdf_app">No PDF viewer app found. Use "Save PDF Receipt" instead.</string>
     <string name="wage_slip_subject">Wage Slip - %1$s</string>
     <string name="delete_payment_title">Delete Payment?</string>
     <string name="delete_payment_msg">Remove payment of %1$s on %2$s?</string>
@@ -227,4 +231,15 @@
     <string name="pdf_generated">Generated: %1$s</string>
     <string name="pdf_sec_payments">PAYMENTS &amp; ADVANCES</string>
     <string name="pdf_sec_attendance">ATTENDANCE HISTORY</string>
+    <string name="pdf_receipt_badge">WAGE RECEIPT</string>
+    <string name="pdf_col_date">Date</string>
+    <string name="pdf_col_note">Note / Details</string>
+    <string name="pdf_col_amount">Amount</string>
+    <string name="pdf_col_status">Status</string>
+    <string name="pdf_col_adj">Overtime / Adj</string>
+    <string name="pdf_col_earned">Earned</string>
+    <string name="pdf_days_short">%1$dF · %2$dH · %3$dA</string>
+    <string name="pdf_footer_author">Manish Choudhary</string>
+    <string name="pdf_footer_repo">https://github.com/MrManiesh/KhetLedger</string>
+    <string name="pdf_page_fmt">Page %1$d of %2$d</string>
 </resources>

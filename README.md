@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/MrManiesh/KhetLedger/releases/latest">
-    <img src="https://img.shields.io/badge/Download-APK%20v1.2.0-276342?style=for-the-badge&logo=android" alt="Download APK" />
+    <img src="https://img.shields.io/badge/Download-APK%20v1.3.0-276342?style=for-the-badge&logo=android" alt="Download APK" />
   </a>
   <img src="https://img.shields.io/badge/Min%20SDK-24%20(Android%207.0)-153B27?style=for-the-badge" alt="Min SDK 24" />
   <img src="https://img.shields.io/badge/Offline-100%25%20Local-D99B38?style=for-the-badge" alt="100% Offline" />
@@ -46,7 +46,7 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 - **Worker Wage & Payment Ledger + Shareable Slip**:
   - Add workers with just **Name** and **Basic Daily Wage (`₹`)**.
   - View each worker's effective days (`Full · Half · Absent`), overtime/adjustments, **Total Earned**, **Paid / Advances**, and **Balance Due**.
-  - **Share Wage Slip** as formatted text (WhatsApp / SMS) or **Print / Save as PDF** offline.
+  - **Share Wage Slip** as formatted text (WhatsApp / SMS) or as a multi-colour receipt-style **PDF** (View, Share, or Save offline).
 - **Owner Dashboard**:
   - Shows **Total Field Expense (`₹`)**, **Paid / Advances**, **Balance Due**, **Workers Worked**, and **Total Work-Days**.
   - Filter by **Task** and **Date Range** (*All Time*, *Today*, *Last 7 Days*, *This Month*, or *Custom Range*).
@@ -71,7 +71,7 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 
 ## Download & Install
 
-1. Download **`KhetLedger-v1.2.0.apk`** from the [Releases page](https://github.com/MrManiesh/KhetLedger/releases/latest).
+1. Download **`KhetLedger-v1.3.0.apk`** from the [Releases page](https://github.com/MrManiesh/KhetLedger/releases/latest).
 2. Open it from your phone's **Downloads** / **Files** app and tap **Install**.
 
 ---
@@ -114,14 +114,20 @@ chmod +x build.sh
 ./build.sh
 ```
 
-The signed, 4-byte-aligned APK is generated at `dist/KhetLedger-v1.2.0.apk`.
+The signed, 4-byte-aligned APK is generated at `dist/KhetLedger-v1.3.0.apk`.
 
 ---
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for full release notes:
+See [CHANGELOG.md](CHANGELOG.md) for full details:
 
-- **v1.2.0**: Added **Multi-Language support (English & Hindi)** with **English as default** and a top-right language switcher (`EN ▾` / `हिं ▾`) across all screens, dialogs, and wage slips.
-- **v1.1.0**: Added **Copy Workers from Another Task**, **Shareable Worker Wage Slip (Text & PDF)**, **Active vs. Completed Tasks**, **Worker Search & Sort**, **Bulk "Settle Due" Payout**, and **Optional Overtime / Bonus / Deduction** adjustments.
-- **v1.0.0**: Initial 100% offline release with isolated field tasks, daily Full/Half/Absent attendance, `₹` wage & payment ledger, Dashboard filters, CSV export, and JSON backup/restore.
+- **Version 1.2 (`v1.2.0`)**: Added **Multi-Language support (English & Hindi)** with **English as default** and a top-right switcher (`EN ▾` / `हिं ▾`) across all screens, dialogs, and wage slips.
+- **Version 1.3 (`v1.3.0`)**: Redesigned the **Wage Slip PDF** into a **multi-colour receipt** with the KhetLedger logo, app name, KPI cards, coloured status pills, and footer (**Manish Choudhary** + GitHub link); switched to direct offline `PdfDocument` + `SlipContentProvider` for reliable **View / Share / Save PDF**.
+
+### Features in Short
+- 100% offline SQLite ledger (zero internet permission)
+- Isolated Active & Completed tasks with separate worker lists
+- One-tap Full / Half / Absent attendance + optional Overtime / Deduction
+- Copy workers across tasks, Search & Sort, Bulk "Settle Due" payout
+- Multi-colour Text/PDF wage slips, Dashboard filters, CSV export & JSON backup/restore

@@ -198,7 +198,11 @@
     <string name="includes_adj_fmt">ओवरटाइम / कटौती सहित: %1$s</string>
     <string name="share_slip_title">मज़दूरी पर्ची साझा करें</string>
     <string name="share_as_text">टेक्स्ट भेजें (WhatsApp / SMS)</string>
-    <string name="print_save_pdf">प्रिंट / PDF सेव करें</string>
+    <string name="view_pdf_file">PDF रसीद देखें</string>
+    <string name="share_pdf_file">PDF रसीद भेजें (WhatsApp / ऐप्स)</string>
+    <string name="save_pdf_file">PDF रसीद फोन में सेव करें</string>
+    <string name="pdf_saved">PDF रसीद सेव हो गई।</string>
+    <string name="no_pdf_app">फोन में कोई PDF ऐप नहीं मिला। "फोन में सेव करें" चुनें।</string>
     <string name="wage_slip_subject">मज़दूरी पर्ची - %1$s</string>
     <string name="delete_payment_title">भुगतान हटाएं?</string>
     <string name="delete_payment_msg">%2$s का %1$s भुगतान हटाएं?</string>
@@ -227,4 +231,15 @@
     <string name="pdf_generated">तारीख़: %1$s</string>
     <string name="pdf_sec_payments">भुगतान और एडवांस</string>
     <string name="pdf_sec_attendance">हाज़िरी का इतिहास</string>
+    <string name="pdf_receipt_badge">मज़दूरी रसीद</string>
+    <string name="pdf_col_date">तारीख़</string>
+    <string name="pdf_col_note">विवरण / नोट</string>
+    <string name="pdf_col_amount">राशि</string>
+    <string name="pdf_col_status">स्थिति</string>
+    <string name="pdf_col_adj">ओवरटाइम / कटौती</string>
+    <string name="pdf_col_earned">कमाई</string>
+    <string name="pdf_days_short">%1$dपू · %2$dआ · %3$dगै</string>
+    <string name="pdf_footer_author">Manish Choudhary</string>
+    <string name="pdf_footer_repo">https://github.com/MrManiesh/KhetLedger</string>
+    <string name="pdf_page_fmt">पृष्ठ %1$d / %2$d</string>
 </resources>
