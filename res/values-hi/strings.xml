@@ -270,4 +270,25 @@
     <string name="pdf_col_workers">मज़दूर</string>
     <string name="pdf_col_days">दिन</string>
     <string name="pdf_col_worker">मज़दूर</string>
+
+    <!-- v1.5.0 UI Polish: 7-Day Chart, Calendar Grid, Settled Badge & PDF Totals -->
+    <string name="chart_title">पिछले 7 दिनों की गतिविधि</string>
+    <string name="chart_tap_hint">विवरण के लिए बार पर टैप करें</string>
+    <string name="chart_day_detail_fmt">%1$s: %2$s · %3$d मज़दूर</string>
+    <string name="chart_no_activity">पिछले 7 दिनों में कोई कार्य दर्ज नहीं</string>
+    <string name="calendar_title">मासिक हाज़िरी</string>
+    <string name="cal_legend_full">पूरा</string>
+    <string name="cal_legend_half">आधा</string>
+    <string name="cal_legend_absent">गैरहाज़िर</string>
+    <string name="cal_legend_adj">जोड़/कट</string>
+    <string name="mark_date_title">%1$s की हाज़िरी</string>
+    <string name="settled_badge">चुकता ✓</string>
+    <string name="pdf_total_row">कुल योग</string>
+    <string name="pdf_total_workers_fmt">कुल (%1$d)</string>
+
+    <!-- App Theme Switcher -->
+    <string name="choose_theme">थीम चुनें</string>
+    <string name="theme_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="theme_light">लाइट (हल्का)</string>
+    <string name="theme_dark">डार्क (गहरा)</string>
 </resources>

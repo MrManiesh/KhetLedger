@@ -408,7 +408,8 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingLeft="14dp"
-                    android:paddingRight="14dp">
+                    android:paddingRight="14dp"
+                    android:paddingBottom="88dp">
 
                     <LinearLayout
                         android:id="@+id/attEmptyState"
@@ -479,7 +480,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:paddingLeft="14dp"
+                android:paddingTop="14dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="88dp">
 
                 <!-- Quick Task Actions: Copy from Task | Bulk Settle Due -->
                 <LinearLayout

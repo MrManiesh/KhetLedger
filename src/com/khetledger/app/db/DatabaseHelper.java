@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import com.khetledger.app.model.AttendanceRecord;
+import com.khetledger.app.model.DailyChartPoint;
 import com.khetledger.app.model.DashboardSummary;
 import com.khetledger.app.model.PaymentRecord;
 import com.khetledger.app.model.StatementData;
@@ -14,6 +15,7 @@ import com.khetledger.app.model.Task;
 import com.khetledger.app.model.TaskSummary;
 import com.khetledger.app.model.Worker;
 import com.khetledger.app.model.WorkerSummary;
+import com.khetledger.app.util.DateUtils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -699,6 +701,43 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         return data;
+    }
+
+    public List<DailyChartPoint> getLast7DaysChart(Long filterTaskId, String anchorEndIso) {
+        String endIso = (anchorEndIso == null || anchorEndIso.isEmpty()) ? DateUtils.todayIso() : anchorEndIso;
+        String startIso = DateUtils.shiftDays(endIso, -6);
+
+        Map<String, double[]> byDate = new HashMap<>();
+        SQLiteDatabase db = getReadableDatabase();
+        List<String> args = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(
+                "SELECT work_date, "
+                        + "COUNT(DISTINCT CASE WHEN status IN (1, 2) THEN worker_id END), "
+                        + "COALESCE(SUM(CASE WHEN status = 2 THEN wage_snapshot WHEN status = 1 THEN wage_snapshot * 0.5 ELSE 0 END + extra_amount), 0) "
+                        + "FROM attendance WHERE work_date >= ? AND work_date <= ?");
+        args.add(startIso);
+        args.add(endIso);
+        if (filterTaskId != null && filterTaskId > 0) {
+            sql.append(" AND task_id = ?");
+            args.add(String.valueOf(filterTaskId));
+        }
+        sql.append(" GROUP BY work_date");
+
+        try (Cursor c = db.rawQuery(sql.toString(), args.toArray(new String[0]))) {
+            while (c.moveToNext()) {
+                byDate.put(c.getString(0), new double[]{c.getDouble(2), c.getInt(1)});
+            }
+        }
+
+        List<DailyChartPoint> points = new ArrayList<>(7);
+        for (int i = 0; i < 7; i++) {
+            String d = DateUtils.shiftDays(startIso, i);
+            double[] vals = byDate.get(d);
+            double exp = vals == null ? 0.0 : vals[0];
+            int cnt = vals == null ? 0 : (int) vals[1];
+            points.add(new DailyChartPoint(d, DateUtils.formatChartAxisLabel(d), exp, cnt));
+        }
+        return points;
     }
 
     // ==================== BACKUP RESTORE ====================

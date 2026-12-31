@@ -93,4 +93,16 @@ public final class DateUtils {
         cal.add(Calendar.DAY_OF_MONTH, -daysAgo);
         return formatIso(cal.getTime());
     }
+
+    public static String formatChartAxisLabel(String isoDate) {
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM", Locale.US);
+        return sdf.format(parseIso(isoDate));
+    }
+
+    public static String formatMonthYear(int year, int monthZeroBased) {
+        Calendar cal = Calendar.getInstance();
+        cal.set(year, monthZeroBased, 1, 0, 0, 0);
+        SimpleDateFormat sdf = new SimpleDateFormat("MMMM yyyy", Locale.getDefault());
+        return sdf.format(cal.getTime());
+    }
 }

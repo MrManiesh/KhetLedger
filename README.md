@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/MrManiesh/KhetLedger/releases/latest">
-    <img src="https://img.shields.io/badge/Download-APK%20v1.4.0-276342?style=for-the-badge&logo=android" alt="Download APK" />
+    <img src="https://img.shields.io/badge/Download-APK%20v1.5.0-276342?style=for-the-badge&logo=android" alt="Download APK" />
   </a>
   <img src="https://img.shields.io/badge/Min%20SDK-24%20(Android%207.0)-153B27?style=for-the-badge" alt="Min SDK 24" />
   <img src="https://img.shields.io/badge/Offline-100%25%20Local-D99B38?style=for-the-badge" alt="100% Offline" />
@@ -33,7 +33,7 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 ## Features
 
 - **100% Offline & Private**: Requests zero permissions (no `INTERNET` permission). All records stay locally on your phone in SQLite (`khetledger.db`).
-- **Multi-Language Support (English & हिन्दी)**: Defaults to **English**, with an instant **Language Switcher (`EN ▾` / `हिं ▾`)** in the top-right header covering all screens, dialogs, date prefixes, and shareable wage slips.
+- **Multi-Language & Theme Support**: Defaults to **English** and **System Theme**, with instant top-right switchers for **Language (`EN ▾` / `हिं ▾`)** and **Theme (`System Default` / `Light` / `Dark`)** across all screens, dialogs, and receipts.
 - **Task & Season Isolation (Active & Completed)**: Create separate field tasks with optional season notes. Workers, attendance, and wage ledgers in one task have zero overlap with any other task. Mark finished seasons as **Completed** to keep your main Tasks list tidy while retaining all history on the Dashboard.
 - **Copy Workers Across Tasks**: One-time import of worker names and basic wages from another task into a new task without linking them.
 - **Fast Daily Attendance + Overtime/Deductions**:
@@ -45,12 +45,14 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
   - **Bulk Settle Due**: Mark remaining balances as paid for multiple workers in one transaction.
 - **Worker Wage & Payment Ledger + Shareable Slip**:
   - Add workers with just **Name** and **Basic Daily Wage (`₹`)**.
-  - View each worker's effective days (`Full · Half · Absent`), overtime/adjustments, **Total Earned**, **Paid / Advances**, and **Balance Due**.
+  - View each worker's effective days (`Full · Half · Absent`), overtime/adjustments, **Total Earned**, **Paid / Advances**, and **Balance Due** (with circular initial avatars and a green **`Settled ✓`** badge when cleared).
+  - Interactive **Monthly Attendance Calendar Grid** (`< Month Year >`) with colour-coded days and tap-to-mark/edit attendance & overtime/deductions.
   - **Share Wage Slip** as formatted text (WhatsApp / SMS) or as a multi-colour receipt-style **PDF** (View, Share, or Save offline).
-- **Owner Dashboard & PDF Statements**:
+- **Owner Dashboard, 7-Day Chart & PDF Statements**:
   - Shows **Total Field Expense (`₹`)**, **Paid / Advances**, **Balance Due**, **Workers Worked**, and **Total Work-Days**.
+  - Interactive **7-Day Activity Bar Chart** showing daily field expenses (`₹`) and worker counts (tap any bar for details).
   - Filter by **Task** and **Date Range** (*All Time*, *Today*, *Last 7 Days*, *This Month*, or *Custom Range*).
-  - Generate multi-colour **PDF Field Statements** (for *All Tasks* or a single *Task*, across *All Dates* or *From – To* dates, with optional daily log) from the Dashboard, inside any Task, or from **Export & Backup**.
+  - Generate multi-colour **PDF Field Statements** with bold **`TOTAL`** summary rows (for *All Tasks* or a single *Task*, across *All Dates* or *From – To* dates, with optional daily log) from the Dashboard, inside any Task, or from **Export & Backup**.
   - Per-task breakdown cards for instant drill-down.
 - **CSV Reports & JSON Backup/Restore**:
   - Export **All Tasks Summary (`.csv`)** or per-task detailed **`.csv`** (worker summary + full daily attendance log).
@@ -84,7 +86,7 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 
 ## Download & Install
 
-1. Download **`KhetLedger-v1.4.0.apk`** from the [Releases page](https://github.com/MrManiesh/KhetLedger/releases/latest).
+1. Download **`KhetLedger-v1.5.0.apk`** from the [Releases page](https://github.com/MrManiesh/KhetLedger/releases/latest).
 2. Open it from your phone's **Downloads** / **Files** app and tap **Install**.
 
 ---
@@ -108,12 +110,13 @@ Each field task or season (for example, *Cutting the Field*, *Jeera Field*, *Wee
 │   ├── layout/                     # Activity, card, row, and dialog layouts
 │   ├── mipmap-*/                   # Launcher icons (adaptive v26 + PNG fallbacks)
 │   ├── values/                     # English strings, colors, and Material Light theme
-│   └── values-hi/                  # Hindi (हिन्दी) localization strings
+│   ├── values-hi/                  # Hindi (हिन्दी) localization strings
+│   └── values-night/               # Forest-dark theme colors & styles (Dark Mode)
 └── src/com/khetledger/app/
     ├── db/DatabaseHelper.java      # SQLite schema, CRUD, and dashboard aggregations
-    ├── model/                      # Task, Worker, Attendance, Payment & Summary models
-    ├── ui/                         # MainActivity, TaskDetailActivity, WorkerDetailActivity
-    └── util/                       # Rupee formatting, ISO dates, PDF/text slips, CSV & JSON backup
+    ├── model/                      # Task, Worker, Attendance, Payment, Chart & Summary models
+    ├── ui/                         # Activities, MiniBarChartView, StatementHelper & UI helpers
+    └── util/                       # Rupee formatting, ISO dates, Locale/Theme, PDF slips, CSV & JSON backup
 ```
 
 ---
@@ -127,7 +130,7 @@ chmod +x build.sh
 ./build.sh
 ```
 
-The signed, 4-byte-aligned APK is generated at `dist/KhetLedger-v1.4.0.apk`.
+The signed, 4-byte-aligned APK is generated at `dist/KhetLedger-v1.5.0.apk`.
 
 ---
 
@@ -135,14 +138,16 @@ The signed, 4-byte-aligned APK is generated at `dist/KhetLedger-v1.4.0.apk`.
 
 See [CHANGELOG.md](CHANGELOG.md) for full details:
 
+- **Version 1.5 (`v1.5.0`)**: Added **Dark Mode (`values-night`)** + top-right **Theme Switcher** (`System Default`, `Light`, `Dark`), **7-Day Activity Bar Chart** on Dashboard, **Monthly Attendance Calendar Grid** on Worker Detail, worker initial avatars + **`Settled ✓`** badge + FAB clearance, and **Statement PDF `TOTAL` rows** + header counter alignment.
 - **Version 1.4 (`v1.4.0`)**: Added **Date-Range & Per-Task PDF Statements** with the multi-colour receipt layout (logo, banner, 4 KPI cards, Task Breakdown, Worker Summary, Payments, optional Daily Log, and author/GitHub footer), accessible from Dashboard, Export & Backup, and inside any Task.
 - **Version 1.3 (`v1.3.0`)**: Redesigned the **Wage Slip PDF** into a **multi-colour receipt** with the KhetLedger logo, app name, KPI cards, coloured status pills, and footer (**Manish Choudhary** + GitHub link); switched to direct offline `PdfDocument` + `SlipContentProvider` for reliable **View / Share / Save PDF**.
 - **Version 1.2 (`v1.2.0`)**: Added **Multi-Language support (English & Hindi)** with **English as default** and a top-right switcher (`EN ▾` / `हिं ▾`) across all screens, dialogs, and wage slips.
 
 ### Features in Short
 - 100% offline SQLite ledger (zero internet permission)
-- Multi-language UI (English default & हिन्दी / Hindi)
+- Multi-language UI (English default & हिन्दी) + Dark Mode (System Default / Light / Dark)
+- Dashboard 7-day activity chart & Monthly worker attendance calendar grid
 - Isolated Active & Completed tasks with separate worker lists
 - One-tap Full / Half / Absent attendance + optional Overtime / Deduction
-- Copy workers across tasks, Search & Sort, Bulk "Settle Due" payout
-- Multi-colour PDF Receipts & Date/Task Statements, Text slips, CSV export & JSON backup/restore
+- Copy workers across tasks, Search & Sort, Bulk "Settle Due" payout & `Settled ✓` badges
+- Multi-colour PDF Receipts & Date/Task Statements (`TOTAL` rows), Text slips, CSV export & JSON backup/restore

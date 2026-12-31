@@ -270,4 +270,25 @@
     <string name="pdf_col_workers">Workers</string>
     <string name="pdf_col_days">Days</string>
     <string name="pdf_col_worker">Worker</string>
+
+    <!-- v1.5.0 UI Polish: 7-Day Chart, Calendar Grid, Settled Badge & PDF Totals -->
+    <string name="chart_title">Last 7 Days Activity</string>
+    <string name="chart_tap_hint">Tap a bar for details</string>
+    <string name="chart_day_detail_fmt">%1$s: %2$s · %3$d worker(s)</string>
+    <string name="chart_no_activity">No recorded work in the last 7 days</string>
+    <string name="calendar_title">Monthly Attendance</string>
+    <string name="cal_legend_full">Full</string>
+    <string name="cal_legend_half">Half</string>
+    <string name="cal_legend_absent">Absent</string>
+    <string name="cal_legend_adj">Adj</string>
+    <string name="mark_date_title">Mark %1$s</string>
+    <string name="settled_badge">Settled ✓</string>
+    <string name="pdf_total_row">TOTAL</string>
+    <string name="pdf_total_workers_fmt">TOTAL (%1$d)</string>
+
+    <!-- App Theme Switcher -->
+    <string name="choose_theme">Choose Theme</string>
+    <string name="theme_system">System Default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

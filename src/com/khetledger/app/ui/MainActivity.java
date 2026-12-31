@@ -20,6 +20,7 @@ import android.widget.Toast;
 
 import com.khetledger.app.R;
 import com.khetledger.app.db.DatabaseHelper;
+import com.khetledger.app.model.DailyChartPoint;
 import com.khetledger.app.model.DashboardSummary;
 import com.khetledger.app.model.StatementData;
 import com.khetledger.app.model.Task;
@@ -28,6 +29,7 @@ import com.khetledger.app.util.DateUtils;
 import com.khetledger.app.util.ExportImportUtils;
 import com.khetledger.app.util.FormatUtils;
 import com.khetledger.app.util.LocaleHelper;
+import com.khetledger.app.util.ThemeHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,6 +70,8 @@ public class MainActivity extends Activity {
     private TextView tvDashFromDate, tvDashToDate;
     private TextView tvDashTotalExpense, tvDashPaid, tvDashBalanceDue;
     private TextView tvDashWorkersWorked, tvDashTotalDays;
+    private TextView tvDashChartSelected;
+    private MiniBarChartView dashMiniBarChart;
     private LinearLayout dashEmptyState, dashTasksContainer;
 
     // Tasks views
@@ -107,6 +111,7 @@ public class MainActivity extends Activity {
         setupTasksActions();
         setupBackupActions();
 
+        findViewById(R.id.btnThemeSwitch).setOnClickListener(v -> ThemeHelper.showThemeDialog(this));
         findViewById(R.id.btnLanguageSwitch).setOnClickListener(v -> LocaleHelper.showLanguageDialog(this));
 
         switchTab(currentTab);
@@ -147,6 +152,8 @@ public class MainActivity extends Activity {
         tvDashBalanceDue = findViewById(R.id.tvDashBalanceDue);
         tvDashWorkersWorked = findViewById(R.id.tvDashWorkersWorked);
         tvDashTotalDays = findViewById(R.id.tvDashTotalDays);
+        tvDashChartSelected = findViewById(R.id.tvDashChartSelected);
+        dashMiniBarChart = findViewById(R.id.dashMiniBarChart);
         dashEmptyState = findViewById(R.id.dashEmptyState);
         dashTasksContainer = findViewById(R.id.dashTasksContainer);
 
@@ -409,6 +416,23 @@ public class MainActivity extends Activity {
         tvDashBalanceDue.setText(FormatUtils.formatRupees(dash.getBalanceDue()));
         tvDashWorkersWorked.setText(dash.workersWorked + " / " + dash.totalRegisteredWorkers);
         tvDashTotalDays.setText(FormatUtils.formatDays(dash.totalEffectiveDays) + " " + getString(R.string.days_unit));
+
+        String anchorEndIso = (range[1] != null && !range[1].isEmpty()) ? range[1] : DateUtils.todayIso();
+        List<DailyChartPoint> chartPoints = db.getLast7DaysChart(filterId, anchorEndIso);
+        tvDashChartSelected.setText(R.string.chart_tap_hint);
+        dashMiniBarChart.setData(chartPoints, point -> {
+            if (point == null) return;
+            String dateLabel = DateUtils.formatShortDisplay(point.isoDate);
+            if (point.workersWorked == 0 && point.expense <= 0.005) {
+                tvDashChartSelected.setText(getString(R.string.chart_no_activity, dateLabel));
+            } else {
+                tvDashChartSelected.setText(getString(
+                        R.string.chart_day_detail_fmt,
+                        dateLabel,
+                        FormatUtils.formatRupees(point.expense),
+                        point.workersWorked));
+            }
+        });
 
         dashTasksContainer.removeAllViews();
         if (dash.taskSummaries.isEmpty()) {

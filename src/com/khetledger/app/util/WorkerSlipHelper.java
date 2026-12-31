@@ -231,28 +231,35 @@ public final class WorkerSlipHelper {
         brandPaint.setColor(Color.WHITE);
         brandPaint.setTextSize(20f);
         brandPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        c.drawText(ctx.getString(R.string.app_name), textStartX, bannerTop + 34f, brandPaint);
+        String appName = ctx.getString(R.string.app_name);
+        c.drawText(appName, textStartX, bannerTop + 34f, brandPaint);
 
         Paint subBrandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         subBrandPaint.setColor(Color.parseColor("#DCECE2"));
         subBrandPaint.setTextSize(9.5f);
         c.drawText(ctx.getString(R.string.app_subtitle), textStartX, bannerTop + 51f, subBrandPaint);
 
+        // Place pill beside app name so PDF viewers' top-right page counter never overlaps it
         Paint badgeTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         badgeTextPaint.setColor(COLOR_FOREST);
         badgeTextPaint.setTextSize(9.5f);
         badgeTextPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         float badgeW = badgeTextPaint.measureText(badgeText) + 20f;
-        RectF badgeRect = new RectF(PAGE_WIDTH - MARGIN - 14f - badgeW, bannerTop + 15f, PAGE_WIDTH - MARGIN - 14f, bannerTop + 35f);
+        float badgeLeft = textStartX + brandPaint.measureText(appName) + 12f;
+        float maxBadgeRight = PAGE_WIDTH - MARGIN - 90f;
+        if (badgeLeft + badgeW > maxBadgeRight) {
+            badgeLeft = Math.max(textStartX, maxBadgeRight - badgeW);
+        }
+        RectF badgeRect = new RectF(badgeLeft, bannerTop + 17f, badgeLeft + badgeW, bannerTop + 36f);
         c.drawRoundRect(badgeRect, 10f, 10f, goldPaint);
-        c.drawText(badgeText, badgeRect.left + 10f, badgeRect.top + 13.5f, badgeTextPaint);
+        c.drawText(badgeText, badgeRect.left + 10f, badgeRect.top + 13f, badgeTextPaint);
 
         Paint dateRightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         dateRightPaint.setColor(Color.parseColor("#DCECE2"));
         dateRightPaint.setTextSize(9.5f);
         dateRightPaint.setTextAlign(Paint.Align.RIGHT);
         c.drawText(ctx.getString(R.string.pdf_generated, DateUtils.formatShortDisplay(DateUtils.todayIso())),
-                PAGE_WIDTH - MARGIN - 14f, bannerTop + 54f, dateRightPaint);
+                PAGE_WIDTH - MARGIN - 14f, bannerTop + 62f, dateRightPaint);
 
         return bannerTop + bannerH + 12f;
     }
@@ -358,13 +365,14 @@ public final class WorkerSlipHelper {
         tp.setColor(Color.WHITE);
         tp.setTextSize(12f);
         tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        c.drawText(truncateText(leftTitle, tp, 360f), MARGIN + 12f, 43f, tp);
+        c.drawText(truncateText(leftTitle, tp, 310f), MARGIN + 12f, 43f, tp);
 
         Paint dp = new Paint(Paint.ANTI_ALIAS_FLAG);
         dp.setColor(Color.parseColor("#DCECE2"));
         dp.setTextSize(9.5f);
         dp.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(rightBadge, PAGE_WIDTH - MARGIN - 12f, 43f, dp);
+        // Inset from top-right corner so viewer page counter does not overlap
+        c.drawText(rightBadge, PAGE_WIDTH - MARGIN - 74f, 43f, dp);
 
         return 74f;
     }
@@ -744,8 +752,8 @@ public final class WorkerSlipHelper {
 
     private enum StmtRowType {
         SECTION_HEADER,
-        TASK_HEADER, TASK_ROW,
-        WORKER_HEADER, WORKER_ROW,
+        TASK_HEADER, TASK_ROW, TASK_TOTAL_ROW,
+        WORKER_HEADER, WORKER_ROW, WORKER_TOTAL_ROW,
         PAY_HEADER, PAY_ROW,
         ATT_HEADER, ATT_ROW,
         EMPTY_ROW, SPACER
@@ -812,6 +820,7 @@ public final class WorkerSlipHelper {
                 for (int i = 0; i < data.summary.taskSummaries.size(); i++) {
                     rows.add(new StmtRow(StmtRowType.TASK_ROW, 24f, null, data.summary.taskSummaries.get(i), null, null, null, i));
                 }
+                rows.add(new StmtRow(StmtRowType.TASK_TOTAL_ROW, 26f, null, null, null, null, null, 0));
                 rows.add(new StmtRow(StmtRowType.SPACER, 14f, null, null, null, null, null, 0));
             }
 
@@ -824,6 +833,7 @@ public final class WorkerSlipHelper {
                 for (int i = 0; i < data.workerRows.size(); i++) {
                     rows.add(new StmtRow(StmtRowType.WORKER_ROW, 25f, null, null, data.workerRows.get(i), null, null, i));
                 }
+                rows.add(new StmtRow(StmtRowType.WORKER_TOTAL_ROW, 26f, null, null, null, null, null, 0));
             }
 
             // 3. Payments & Advances
@@ -1016,6 +1026,39 @@ public final class WorkerSlipHelper {
                     c.drawText(FormatUtils.formatRupees(ts.getBalanceDue()), PAGE_WIDTH - MARGIN - 10f, y + 15f, ap);
                     return y + r.height;
                 }
+                case TASK_TOTAL_ROW: {
+                    Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    bg.setColor(COLOR_SAGE_BG);
+                    c.drawRect(MARGIN, y, PAGE_WIDTH - MARGIN, y + 25f, bg);
+
+                    Paint linePaint = new Paint();
+                    linePaint.setColor(COLOR_FOREST);
+                    linePaint.setStrokeWidth(1.2f);
+                    c.drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, linePaint);
+                    linePaint.setColor(COLOR_SAGE_BORDER);
+                    linePaint.setStrokeWidth(1f);
+                    c.drawLine(MARGIN, y + 25f, PAGE_WIDTH - MARGIN, y + 25f, linePaint);
+
+                    Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    tp.setColor(COLOR_FOREST);
+                    tp.setTextSize(9.5f);
+                    tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+                    c.drawText(context.getString(R.string.pdf_total_row), MARGIN + 10f, y + 16f, tp);
+                    c.drawText(data.summary.workersWorked + "/" + data.summary.totalRegisteredWorkers, MARGIN + 190f, y + 16f, tp);
+                    c.drawText(FormatUtils.formatDays(data.summary.totalEffectiveDays), MARGIN + 255f, y + 16f, tp);
+
+                    Paint ap = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    ap.setTextSize(9.5f);
+                    ap.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+                    ap.setTextAlign(Paint.Align.RIGHT);
+                    ap.setColor(COLOR_FOREST);
+                    c.drawText(FormatUtils.formatRupees(data.summary.totalExpense), PAGE_WIDTH - MARGIN - 155f, y + 16f, ap);
+                    ap.setColor(COLOR_GREEN);
+                    c.drawText(FormatUtils.formatRupees(data.summary.totalPaid), PAGE_WIDTH - MARGIN - 85f, y + 16f, ap);
+                    ap.setColor(COLOR_GOLD_TEXT);
+                    c.drawText(FormatUtils.formatRupees(data.summary.getBalanceDue()), PAGE_WIDTH - MARGIN - 10f, y + 16f, ap);
+                    return y + r.height;
+                }
 
                 case WORKER_HEADER: {
                     Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1069,6 +1112,60 @@ public final class WorkerSlipHelper {
                     ap.setColor(COLOR_GOLD_TEXT);
                     ap.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
                     c.drawText(FormatUtils.formatRupees(ws.getBalanceDue()), PAGE_WIDTH - MARGIN - 10f, y + 15.5f, ap);
+                    return y + r.height;
+                }
+                case WORKER_TOTAL_ROW: {
+                    double totalEffDays = 0.0;
+                    int totalFull = 0;
+                    int totalHalf = 0;
+                    double sumEarned = 0.0;
+                    double sumPaid = 0.0;
+                    for (StatementData.WorkerRow wr : data.workerRows) {
+                        WorkerSummary ws = wr.summary;
+                        totalEffDays += ws.getEffectiveDays();
+                        totalFull += ws.fullDays;
+                        totalHalf += ws.halfDays;
+                        sumEarned += ws.totalEarned;
+                        sumPaid += ws.totalPaid;
+                    }
+
+                    Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    bg.setColor(COLOR_SAGE_BG);
+                    c.drawRect(MARGIN, y, PAGE_WIDTH - MARGIN, y + 25f, bg);
+
+                    Paint linePaint = new Paint();
+                    linePaint.setColor(COLOR_FOREST);
+                    linePaint.setStrokeWidth(1.2f);
+                    c.drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, linePaint);
+                    linePaint.setColor(COLOR_SAGE_BORDER);
+                    linePaint.setStrokeWidth(1f);
+                    c.drawLine(MARGIN, y + 25f, PAGE_WIDTH - MARGIN, y + 25f, linePaint);
+
+                    Paint wp = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    wp.setColor(COLOR_FOREST);
+                    wp.setTextSize(9.5f);
+                    wp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+                    String totalLabel = context.getString(R.string.pdf_total_row)
+                            + " (" + context.getString(R.string.pdf_total_workers_fmt, data.workerRows.size()) + ")";
+                    c.drawText(truncateText(totalLabel, wp, 170f), MARGIN + 10f, y + 16f, wp);
+
+                    Paint dp = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    dp.setColor(COLOR_FOREST);
+                    dp.setTextSize(9f);
+                    dp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+                    String daysStr = FormatUtils.formatDays(totalEffDays) + "d (" + totalFull + "F/" + totalHalf + "H)";
+                    c.drawText(truncateText(daysStr, dp, 115f), MARGIN + 185f, y + 16f, dp);
+
+                    Paint ap = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    ap.setTextSize(9.5f);
+                    ap.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+                    ap.setTextAlign(Paint.Align.RIGHT);
+                    ap.setColor(COLOR_FOREST);
+                    c.drawText(FormatUtils.formatRupees(sumEarned), PAGE_WIDTH - MARGIN - 155f, y + 16f, ap);
+                    ap.setColor(COLOR_GREEN);
+                    c.drawText(FormatUtils.formatRupees(sumPaid), PAGE_WIDTH - MARGIN - 85f, y + 16f, ap);
+                    ap.setColor(COLOR_GOLD_TEXT);
+                    c.drawText(FormatUtils.formatRupees(sumEarned - sumPaid), PAGE_WIDTH - MARGIN - 10f, y + 16f, ap);
                     return y + r.height;
                 }
 

@@ -9,6 +9,7 @@ import android.widget.TextView;
 import com.khetledger.app.util.DateUtils;
 
 import java.util.Calendar;
+import java.util.Locale;
 
 /**
  * Shared UI styling and picker helpers.
@@ -34,6 +35,30 @@ public final class UiHelper {
             gd.setStroke(dp(ctx, 1), strokeColor);
         }
         return gd;
+    }
+
+    /** Creates an oval/circle drawable for dots and badges. */
+    public static GradientDrawable makeCircle(Context ctx, int fillColor, int strokeColor) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.OVAL);
+        gd.setColor(fillColor);
+        if (strokeColor != 0) {
+            gd.setStroke(dp(ctx, 1), strokeColor);
+        }
+        return gd;
+    }
+
+    /** Extracts 1 or 2 uppercase initials from a worker's name. */
+    public static String getInitials(String name) {
+        if (name == null) return "W";
+        String trimmed = name.trim();
+        if (trimmed.isEmpty()) return "W";
+        String[] parts = trimmed.split("\\s+");
+        String first = parts[0].substring(0, 1).toUpperCase(Locale.getDefault());
+        if (parts.length > 1 && !parts[parts.length - 1].isEmpty()) {
+            return first + parts[parts.length - 1].substring(0, 1).toUpperCase(Locale.getDefault());
+        }
+        return first;
     }
 
     public static void styleTogglePill(TextView tv, boolean active,

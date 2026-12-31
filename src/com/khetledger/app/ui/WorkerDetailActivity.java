@@ -4,12 +4,15 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.TextView;
@@ -28,7 +31,12 @@ import com.khetledger.app.util.LocaleHelper;
 import com.khetledger.app.util.WorkerSlipHelper;
 
 import java.io.OutputStream;
+import java.text.DateFormatSymbols;
+import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * Displays a worker's full attendance log, payment/advance history, shareable slip, and edit/delete actions.
@@ -48,6 +56,13 @@ public class WorkerDetailActivity extends Activity {
     private TextView tvNoPayments, tvNoAttLog;
     private LinearLayout paymentsContainer, attendanceLogContainer;
 
+    // Monthly calendar views & state
+    private TextView tvCalMonthLabel;
+    private LinearLayout calWeekdayHeader, calGridRows;
+    private int calYear;
+    private int calMonthZeroBased;
+    private final Map<String, AttendanceRecord> attByDate = new HashMap<>();
+
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(LocaleHelper.wrapContext(newBase));
@@ -60,8 +75,12 @@ public class WorkerDetailActivity extends Activity {
 
         db = DatabaseHelper.getInstance(this);
         workerId = getIntent().getLongExtra(EXTRA_WORKER_ID, -1L);
+        Calendar now = Calendar.getInstance();
+        calYear = now.get(Calendar.YEAR);
+        calMonthZeroBased = now.get(Calendar.MONTH);
 
         bindViews();
+        setupCalendarLegendAndHeader();
         setupListeners();
         refreshAll();
     }
@@ -78,6 +97,36 @@ public class WorkerDetailActivity extends Activity {
         tvNoAttLog = findViewById(R.id.tvNoAttendanceLog);
         paymentsContainer = findViewById(R.id.paymentsContainer);
         attendanceLogContainer = findViewById(R.id.attendanceLogContainer);
+        tvCalMonthLabel = findViewById(R.id.tvCalMonthLabel);
+        calWeekdayHeader = findViewById(R.id.calWeekdayHeader);
+        calGridRows = findViewById(R.id.calGridRows);
+    }
+
+    private void setupCalendarLegendAndHeader() {
+        findViewById(R.id.dotLegendHalf).setBackground(
+                UiHelper.makeCircle(this, getColor(R.color.amber_border), 0));
+        findViewById(R.id.dotLegendAbsent).setBackground(
+                UiHelper.makeCircle(this, getColor(R.color.red_border), 0));
+        findViewById(R.id.dotLegendAdj).setBackground(
+                UiHelper.makeCircle(this, getColor(R.color.amber_border), getColor(R.color.amber_text)));
+
+        calWeekdayHeader.removeAllViews();
+        String[] shortDays = DateFormatSymbols.getInstance(Locale.getDefault()).getShortWeekdays();
+        for (int dow = Calendar.SUNDAY; dow <= Calendar.SATURDAY; dow++) {
+            TextView tv = new TextView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            tv.setLayoutParams(lp);
+            tv.setGravity(Gravity.CENTER);
+            tv.setTextSize(11f);
+            tv.setTypeface(null, Typeface.BOLD);
+            tv.setTextColor(getColor(R.color.text_muted));
+            String label = shortDays[dow];
+            if (label.length() > 3) {
+                label = label.substring(0, 3);
+            }
+            tv.setText(label);
+            calWeekdayHeader.addView(tv);
+        }
     }
 
     private void setupListeners() {
@@ -86,6 +135,22 @@ public class WorkerDetailActivity extends Activity {
         findViewById(R.id.btnDeleteWorker).setOnClickListener(v -> confirmDeleteWorker());
         findViewById(R.id.btnRecordPayment).setOnClickListener(v -> showPaymentDialog());
         findViewById(R.id.btnShareSlip).setOnClickListener(v -> showShareSlipChooser());
+        findViewById(R.id.btnCalPrevMonth).setOnClickListener(v -> {
+            calMonthZeroBased--;
+            if (calMonthZeroBased < 0) {
+                calMonthZeroBased = 11;
+                calYear--;
+            }
+            renderMonthlyCalendar();
+        });
+        findViewById(R.id.btnCalNextMonth).setOnClickListener(v -> {
+            calMonthZeroBased++;
+            if (calMonthZeroBased > 11) {
+                calMonthZeroBased = 0;
+                calYear++;
+            }
+            renderMonthlyCalendar();
+        });
     }
 
     private void refreshAll() {
@@ -122,6 +187,99 @@ public class WorkerDetailActivity extends Activity {
 
         renderPayments();
         renderAttendanceLogs();
+        renderMonthlyCalendar();
+    }
+
+    private void renderMonthlyCalendar() {
+        tvCalMonthLabel.setText(DateUtils.formatMonthYear(calYear, calMonthZeroBased));
+        calGridRows.removeAllViews();
+
+        Calendar cal = Calendar.getInstance();
+        cal.set(calYear, calMonthZeroBased, 1);
+        int leadBlanks = cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY;
+        int daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
+        int totalCells = ((leadBlanks + daysInMonth + 6) / 7) * 7;
+
+        String todayIso = DateUtils.todayIso();
+        int cellHeight = UiHelper.dp(this, 38);
+        int marginPx = UiHelper.dp(this, 2);
+        int dotSize = UiHelper.dp(this, 6);
+        int dotMargin = UiHelper.dp(this, 3);
+
+        LinearLayout currentRow = null;
+        for (int i = 0; i < totalCells; i++) {
+            if (i % 7 == 0) {
+                currentRow = new LinearLayout(this);
+                currentRow.setOrientation(LinearLayout.HORIZONTAL);
+                calGridRows.addView(currentRow);
+            }
+
+            int dayNum = i - leadBlanks + 1;
+            LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0, cellHeight, 1f);
+            cellLp.setMargins(marginPx, marginPx, marginPx, marginPx);
+
+            if (dayNum < 1 || dayNum > daysInMonth) {
+                View spacer = new View(this);
+                spacer.setLayoutParams(cellLp);
+                currentRow.addView(spacer);
+                continue;
+            }
+
+            final String isoDate = DateUtils.formatIso(calYear, calMonthZeroBased, dayNum);
+            final AttendanceRecord rec = attByDate.get(isoDate);
+
+            FrameLayout cell = new FrameLayout(this);
+            cell.setLayoutParams(cellLp);
+
+            int fillColor = getColor(R.color.bg_input);
+            int strokeColor = isoDate.equals(todayIso) ? getColor(R.color.emerald_primary) : 0;
+            int textColor = getColor(R.color.text_primary);
+            boolean bold = isoDate.equals(todayIso);
+
+            if (rec != null) {
+                bold = true;
+                if (rec.status == AttendanceRecord.STATUS_FULL) {
+                    fillColor = getColor(R.color.emerald_soft);
+                    strokeColor = getColor(R.color.emerald_light);
+                    textColor = getColor(R.color.emerald_dark);
+                } else if (rec.status == AttendanceRecord.STATUS_HALF) {
+                    fillColor = getColor(R.color.amber_bg);
+                    strokeColor = getColor(R.color.amber_border);
+                    textColor = getColor(R.color.amber_text);
+                } else {
+                    fillColor = getColor(R.color.red_bg);
+                    strokeColor = getColor(R.color.red_border);
+                    textColor = getColor(R.color.red_text);
+                }
+            }
+            cell.setBackground(UiHelper.makeRoundedRect(this, fillColor, strokeColor, 8));
+
+            TextView tvDay = new TextView(this);
+            tvDay.setLayoutParams(new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+            tvDay.setGravity(Gravity.CENTER);
+            tvDay.setText(String.valueOf(dayNum));
+            tvDay.setTextSize(13f);
+            tvDay.setTextColor(textColor);
+            if (bold) {
+                tvDay.setTypeface(null, Typeface.BOLD);
+            }
+            cell.addView(tvDay);
+
+            if (rec != null && Math.abs(rec.extraAmount) >= 0.005) {
+                View adjDot = new View(this);
+                FrameLayout.LayoutParams dotLp = new FrameLayout.LayoutParams(dotSize, dotSize);
+                dotLp.gravity = Gravity.TOP | Gravity.END;
+                dotLp.setMargins(0, dotMargin, dotMargin, 0);
+                adjDot.setLayoutParams(dotLp);
+                adjDot.setBackground(UiHelper.makeCircle(this, getColor(R.color.amber_border), 0));
+                cell.addView(adjDot);
+            }
+
+            cell.setOnClickListener(v -> showMarkOrEditDateDialog(isoDate, rec));
+            currentRow.addView(cell);
+        }
     }
 
     private void showShareSlipChooser() {
@@ -230,6 +388,10 @@ public class WorkerDetailActivity extends Activity {
 
     private void renderAttendanceLogs() {
         List<AttendanceRecord> logs = db.getAttendanceForWorker(workerId);
+        attByDate.clear();
+        for (AttendanceRecord rec : logs) {
+            attByDate.put(rec.workDate, rec);
+        }
         attendanceLogContainer.removeAllViews();
 
         if (logs.isEmpty()) {
@@ -291,6 +453,10 @@ public class WorkerDetailActivity extends Activity {
     }
 
     private void showEditLogWithAdjustmentDialog(final AttendanceRecord rec) {
+        showMarkOrEditDateDialog(rec.workDate, rec);
+    }
+
+    private void showMarkOrEditDateDialog(final String isoDate, final AttendanceRecord rec) {
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_day_adjustment, null);
 
         RadioButton rbFull = view.findViewById(R.id.rbAdjFull);
@@ -301,23 +467,38 @@ public class WorkerDetailActivity extends Activity {
         EditText etAmount = view.findViewById(R.id.etAdjAmount);
         EditText etNote = view.findViewById(R.id.etAdjNote);
 
-        if (rec.status == AttendanceRecord.STATUS_HALF) rbHalf.setChecked(true);
-        else if (rec.status == AttendanceRecord.STATUS_ABSENT) rbAbsent.setChecked(true);
-        else rbFull.setChecked(true);
+        if (rec != null) {
+            if (rec.status == AttendanceRecord.STATUS_HALF) rbHalf.setChecked(true);
+            else if (rec.status == AttendanceRecord.STATUS_ABSENT) rbAbsent.setChecked(true);
+            else rbFull.setChecked(true);
 
-        if (Math.abs(rec.extraAmount) >= 0.005) {
-            if (rec.extraAmount < 0) rbDeduct.setChecked(true);
-            else rbBonus.setChecked(true);
-            etAmount.setText(FormatUtils.formatPlainAmount(Math.abs(rec.extraAmount)));
-            etNote.setText(rec.extraNote);
+            if (Math.abs(rec.extraAmount) >= 0.005) {
+                if (rec.extraAmount < 0) rbDeduct.setChecked(true);
+                else rbBonus.setChecked(true);
+                etAmount.setText(FormatUtils.formatPlainAmount(Math.abs(rec.extraAmount)));
+                etNote.setText(rec.extraNote);
+            }
+        } else {
+            rbFull.setChecked(true);
         }
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.edit_date_title, DateUtils.formatShortDisplay(rec.workDate)))
+        int titleRes = rec != null ? R.string.edit_date_title : R.string.mark_date_title;
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(getString(titleRes, DateUtils.formatShortDisplay(isoDate)))
                 .setView(view)
                 .setPositiveButton(R.string.save, null)
-                .setNegativeButton(R.string.cancel, null)
-                .create();
+                .setNegativeButton(R.string.cancel, null);
+
+        if (rec != null) {
+            builder.setNeutralButton(R.string.remove, (d, which) -> {
+                db.deleteAttendanceById(rec.id);
+                refreshAll();
+            });
+        }
+
+        AlertDialog dialog = builder.create();
+        final double wageSnapshot = rec != null ? rec.wageSnapshot : summary.worker.dailyWage;
+        final long targetTaskId = rec != null ? rec.taskId : summary.worker.taskId;
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String amtStr = etAmount.getText().toString().trim();
@@ -336,7 +517,7 @@ public class WorkerDetailActivity extends Activity {
             double signedExtra = rbDeduct.isChecked() ? -absAmt : absAmt;
             String note = absAmt == 0 ? "" : etNote.getText().toString().trim();
 
-            db.setAttendance(rec.taskId, rec.workerId, rec.workDate, chosenStatus, rec.wageSnapshot, signedExtra, note);
+            db.setAttendance(targetTaskId, workerId, isoDate, chosenStatus, wageSnapshot, signedExtra, note);
             dialog.dismiss();
             refreshAll();
         }));

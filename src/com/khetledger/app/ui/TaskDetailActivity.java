@@ -348,6 +348,7 @@ public class TaskDetailActivity extends Activity {
         for (WorkerSummary ws : visibleSummaries) {
             final Worker w = ws.worker;
             final View row = inflater.inflate(R.layout.item_attendance_row, attendanceListContainer, false);
+            TextView tvAvatar = row.findViewById(R.id.tvAttAvatar);
             TextView tvName = row.findViewById(R.id.tvAttWorkerName);
             TextView tvWage = row.findViewById(R.id.tvAttWorkerWage);
             final TextView tvAdjChip = row.findViewById(R.id.tvAttAdjChip);
@@ -356,6 +357,7 @@ public class TaskDetailActivity extends Activity {
             final TextView btnHalf = row.findViewById(R.id.btnAttHalf);
             final TextView btnAbsent = row.findViewById(R.id.btnAttAbsent);
 
+            tvAvatar.setText(UiHelper.getInitials(w.name));
             tvName.setText(w.name);
             tvWage.setText(FormatUtils.formatRupees(w.dailyWage) + getString(R.string.per_day_suffix));
 
@@ -561,6 +563,7 @@ public class TaskDetailActivity extends Activity {
         LayoutInflater inflater = LayoutInflater.from(this);
         for (final WorkerSummary ws : summaries) {
             View card = inflater.inflate(R.layout.item_worker_ledger, workersLedgerContainer, false);
+            TextView tvAvatar = card.findViewById(R.id.tvLedgerAvatar);
             TextView tvName = card.findViewById(R.id.tvLedgerWorkerName);
             TextView tvWage = card.findViewById(R.id.tvLedgerWorkerWage);
             TextView tvDays = card.findViewById(R.id.tvLedgerDaysBadge);
@@ -569,6 +572,7 @@ public class TaskDetailActivity extends Activity {
             TextView tvPaid = card.findViewById(R.id.tvLedgerPaid);
             TextView tvDue = card.findViewById(R.id.tvLedgerDue);
 
+            tvAvatar.setText(UiHelper.getInitials(ws.worker.name));
             tvName.setText(ws.worker.name);
             tvWage.setText(getString(R.string.basic_wage_fmt, FormatUtils.formatRupees(ws.worker.dailyWage)));
             tvDays.setText(getString(R.string.days_badge_fmt, FormatUtils.formatDays(ws.getEffectiveDays())));
@@ -580,7 +584,14 @@ public class TaskDetailActivity extends Activity {
             tvBreakdown.setText(breakdown);
             tvEarned.setText(FormatUtils.formatRupees(ws.totalEarned));
             tvPaid.setText(FormatUtils.formatRupees(ws.totalPaid));
-            tvDue.setText(FormatUtils.formatRupees(ws.getBalanceDue()));
+            double balanceDue = ws.getBalanceDue();
+            if (ws.totalEarned > 0 && Math.abs(balanceDue) < 0.005) {
+                tvDue.setText(R.string.settled_badge);
+                tvDue.setTextColor(getColor(R.color.emerald_dark));
+            } else {
+                tvDue.setText(FormatUtils.formatRupees(balanceDue));
+                tvDue.setTextColor(getColor(balanceDue < 0 ? R.color.emerald_dark : R.color.amber_text));
+            }
 
             card.setOnClickListener(v -> openWorkerDetail(ws.worker.id));
             card.findViewById(R.id.btnWorkerHistory).setOnClickListener(v -> openWorkerDetail(ws.worker.id));

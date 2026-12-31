@@ -42,6 +42,7 @@ public final class LocaleHelper {
 
         Configuration config = new Configuration(base.getResources().getConfiguration());
         config.setLocale(locale);
+        ThemeHelper.applyToConfiguration(base, config);
         return base.createConfigurationContext(config);
     }
 
